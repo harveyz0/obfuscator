@@ -1,0 +1,202 @@
+* NodeTransformer
+The docs make me think we are supposed to subclass NodeTransformer then override the visit_classname
+  methods in order to operate on specific pieces.
+* Visit_
+The ast NodeTransform builds a attribute called visit_ then appends the name of the class to the end
+  of the function name. So your subclass needs to overload these methods. I don't actually want
+  those I just want to define them so we call mangle_name on everything. I think we can use the
+  ast.__dict__ to generate the code I need.
+
+#+BEGIN_SRC python
+
+import ast
+import types
+
+class AutoVisitor(ast.NodeTransformer):
+    """NodeTransformer with auto-generated visit_* methods for all AST nodes."""
+
+    def __init__(self):
+        # Get all AST node classes
+        self.ast_classes = [
+            cls for cls in ast.__dict__.values()
+            if isinstance(cls, type) and issubclass(cls, ast.AST)
+        ]
+
+        # Create visit_{ClassName} methods dynamically
+        for cls in self.ast_classes:
+            visit_name = f"visit_{cls.__name__}"
+            def make_visitor(class_to_match):
+                def visitor(self, node):
+                    if isinstance(node, class_to_match):
+                        print(f"Visiting {class_to_match.__name__}: {node}")
+                    return self.generic_visit(node)
+                return visitor
+
+            # Bind method to class
+            method = types.MethodType(make_visitor(cls), self)
+            setattr(self, visit_name, method)
+
+# Usage
+transformer = AutoVisitor()
+tree = ast.parse("x = PI * 2")
+new_tree = transformer.visit(tree)
+  #+END_SRC
+
+
+#+BEGIN_SRC python :tangle getvisits.py :results output
+  import ast
+
+  def get_all_visits():
+      prefix = 'visit_'
+      visits = []
+      for k, v in ast.__dict__.items():
+          if not isinstance(v, type) or not issubclass(v, ast.AST):
+              continue
+          visits.append(prefix+v.__name__)
+      return visits
+
+  print(*get_all_visits(), sep='\n')
+
+#+END_SRC
+
+#+RESULTS:
+#+begin_example
+visit_AST
+visit_mod
+visit_Module
+visit_Interactive
+visit_Expression
+visit_FunctionType
+visit_stmt
+visit_FunctionDef
+visit_AsyncFunctionDef
+visit_ClassDef
+visit_Return
+visit_Delete
+visit_Assign
+visit_TypeAlias
+visit_AugAssign
+visit_AnnAssign
+visit_For
+visit_AsyncFor
+visit_While
+visit_If
+visit_With
+visit_AsyncWith
+visit_Match
+visit_Raise
+visit_Try
+visit_TryStar
+visit_Assert
+visit_Import
+visit_ImportFrom
+visit_Global
+visit_Nonlocal
+visit_Expr
+visit_Pass
+visit_Break
+visit_Continue
+visit_expr
+visit_BoolOp
+visit_NamedExpr
+visit_BinOp
+visit_UnaryOp
+visit_Lambda
+visit_IfExp
+visit_Dict
+visit_Set
+visit_ListComp
+visit_SetComp
+visit_DictComp
+visit_GeneratorExp
+visit_Await
+visit_Yield
+visit_YieldFrom
+visit_Compare
+visit_Call
+visit_FormattedValue
+visit_Interpolation
+visit_JoinedStr
+visit_TemplateStr
+visit_Constant
+visit_Attribute
+visit_Subscript
+visit_Starred
+visit_Name
+visit_List
+visit_Tuple
+visit_Slice
+visit_expr_context
+visit_Load
+visit_Store
+visit_Del
+visit_boolop
+visit_And
+visit_Or
+visit_operator
+visit_Add
+visit_Sub
+visit_Mult
+visit_MatMult
+visit_Div
+visit_Mod
+visit_Pow
+visit_LShift
+visit_RShift
+visit_BitOr
+visit_BitXor
+visit_BitAnd
+visit_FloorDiv
+visit_unaryop
+visit_Invert
+visit_Not
+visit_UAdd
+visit_USub
+visit_cmpop
+visit_Eq
+visit_NotEq
+visit_Lt
+visit_LtE
+visit_Gt
+visit_GtE
+visit_Is
+visit_IsNot
+visit_In
+visit_NotIn
+visit_comprehension
+visit_excepthandler
+visit_ExceptHandler
+visit_arguments
+visit_arg
+visit_keyword
+visit_alias
+visit_withitem
+visit_match_case
+visit_pattern
+visit_MatchValue
+visit_MatchSingleton
+visit_MatchSequence
+visit_MatchMapping
+visit_MatchClass
+visit_MatchStar
+visit_MatchAs
+visit_MatchOr
+visit_type_ignore
+visit_TypeIgnore
+visit_type_param
+visit_TypeVar
+visit_ParamSpec
+visit_TypeVarTuple
+visit_slice
+visit_Index
+visit_ExtSlice
+visit_Suite
+visit_AugLoad
+visit_AugStore
+visit_Param
+#+end_example
+
+
+
+* Links
+https://docs.python.org/3/library/ast.html#ast.NodeTransformer
