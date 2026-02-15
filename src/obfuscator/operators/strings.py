@@ -1,8 +1,28 @@
 from ast import Attribute, Call, Constant, Load, Name, NodeTransformer
 from base64 import b85decode, b85encode
+from dataclasses import Field, field
+from enum import Enum
+from typing import Any
+
+from obfuscator import BaseTreeWalker
 
 
-def init_string_obfuscation(self) -> str:
+class Operations(Enum):
+    DELETE = "delete"
+    NONE = "NONE"
+    B85 = "b85"
+
+
+def get_default() -> Field:
+    return field(default=Operations.NONE)
+
+
+def register_with_treewalker(walker: BaseTreeWalker, op: Operations):
+    if Operations.B85 == op:
+        walker.add_source_changed_handlers(b85_add_import)
+
+
+def b85_add_import(self, *args) -> str:
     self.source = "from base64 import b85decode\n" + self.source
     return self.source
 
