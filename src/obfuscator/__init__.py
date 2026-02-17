@@ -35,6 +35,17 @@ class BaseTreeWalker(NodeTransformer):
             )
         self.__setattr__(name, callee)
 
+    def visit(self, node):
+        """
+        This is from Python 3.14 source, ast.py. We need to pass ourself to the visitor function
+        otherwise our design falls apart. Replace the default generic_visit with a function that
+        takes our NodeTransformer and throws it out. This is so we don't need a conditional to catch
+        the case that we don't want to pass ourself.
+        """
+        method = "visit_" + node.__class__.__name__
+        visitor = getattr(self, method, lambda n, _: self.generic_visit(n))
+        return visitor(node, self)
+
     def register_operator(self, operator, operation: Enum):
         operator.set_visitors(self, operation)
 

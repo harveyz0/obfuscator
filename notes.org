@@ -1,46 +1,19 @@
+* Last Time On...
+I got everything interconnected but Config is still running on the default
+values and not the configured values. I expected the operators to get the
+transformer and the node but because I injected it into the ~visit_*~ it only gets
+the node. Which also means my stuff doesn't catch any of it. Which means we may
+not get the recursive from it. I think we should probably have treewalker catch
+the visits_ then call the operators from there?
 * NodeTransformer
-The docs make me think we are supposed to subclass NodeTransformer then override the visit_classname
-  methods in order to operate on specific pieces.
+The docs make me think we are supposed to subclass NodeTransformer then override
+the ~visit_classname~ methods in order to operate on specific pieces.
+
 * Visit_
 The ast NodeTransform builds a attribute called visit_ then appends the name of the class to the end
-  of the function name. So your subclass needs to overload these methods. I don't actually want
-  those I just want to define them so we call mangle_name on everything. I think we can use the
-  ast.__dict__ to generate the code I need.
-
-#+BEGIN_SRC python
-
-import ast
-import types
-
-class AutoVisitor(ast.NodeTransformer):
-    """NodeTransformer with auto-generated visit_* methods for all AST nodes."""
-
-    def __init__(self):
-        # Get all AST node classes
-        self.ast_classes = [
-            cls for cls in ast.__dict__.values()
-            if isinstance(cls, type) and issubclass(cls, ast.AST)
-        ]
-
-        # Create visit_{ClassName} methods dynamically
-        for cls in self.ast_classes:
-            visit_name = f"visit_{cls.__name__}"
-            def make_visitor(class_to_match):
-                def visitor(self, node):
-                    if isinstance(node, class_to_match):
-                        print(f"Visiting {class_to_match.__name__}: {node}")
-                    return self.generic_visit(node)
-                return visitor
-
-            # Bind method to class
-            method = types.MethodType(make_visitor(cls), self)
-            setattr(self, visit_name, method)
-
-# Usage
-transformer = AutoVisitor()
-tree = ast.parse("x = PI * 2")
-new_tree = transformer.visit(tree)
-  #+END_SRC
+of the function name. So your subclass needs to overload these methods. I don't actually want
+those I just want to define them so we call ~mangle_name~ on everything. I think we can use the
+~ast.__dict__~ to generate the code I need.
 
 
 #+BEGIN_SRC python :tangle getvisits.py :results output
@@ -55,148 +28,421 @@ new_tree = transformer.visit(tree)
           visits.append(prefix+v.__name__)
       return visits
 
-  print(*get_all_visits(), sep='\n')
+  def make_function(name):
+      return f"    def {name}(self, node: AST):\n        return super().generic_visit(node)\n"
+
+  print(*[make_function(n) for n in get_all_visits()], sep='\n')
 
 #+END_SRC
 
 #+RESULTS:
 #+begin_example
-visit_AST
-visit_mod
-visit_Module
-visit_Interactive
-visit_Expression
-visit_FunctionType
-visit_stmt
-visit_FunctionDef
-visit_AsyncFunctionDef
-visit_ClassDef
-visit_Return
-visit_Delete
-visit_Assign
-visit_TypeAlias
-visit_AugAssign
-visit_AnnAssign
-visit_For
-visit_AsyncFor
-visit_While
-visit_If
-visit_With
-visit_AsyncWith
-visit_Match
-visit_Raise
-visit_Try
-visit_TryStar
-visit_Assert
-visit_Import
-visit_ImportFrom
-visit_Global
-visit_Nonlocal
-visit_Expr
-visit_Pass
-visit_Break
-visit_Continue
-visit_expr
-visit_BoolOp
-visit_NamedExpr
-visit_BinOp
-visit_UnaryOp
-visit_Lambda
-visit_IfExp
-visit_Dict
-visit_Set
-visit_ListComp
-visit_SetComp
-visit_DictComp
-visit_GeneratorExp
-visit_Await
-visit_Yield
-visit_YieldFrom
-visit_Compare
-visit_Call
-visit_FormattedValue
-visit_Interpolation
-visit_JoinedStr
-visit_TemplateStr
-visit_Constant
-visit_Attribute
-visit_Subscript
-visit_Starred
-visit_Name
-visit_List
-visit_Tuple
-visit_Slice
-visit_expr_context
-visit_Load
-visit_Store
-visit_Del
-visit_boolop
-visit_And
-visit_Or
-visit_operator
-visit_Add
-visit_Sub
-visit_Mult
-visit_MatMult
-visit_Div
-visit_Mod
-visit_Pow
-visit_LShift
-visit_RShift
-visit_BitOr
-visit_BitXor
-visit_BitAnd
-visit_FloorDiv
-visit_unaryop
-visit_Invert
-visit_Not
-visit_UAdd
-visit_USub
-visit_cmpop
-visit_Eq
-visit_NotEq
-visit_Lt
-visit_LtE
-visit_Gt
-visit_GtE
-visit_Is
-visit_IsNot
-visit_In
-visit_NotIn
-visit_comprehension
-visit_excepthandler
-visit_ExceptHandler
-visit_arguments
-visit_arg
-visit_keyword
-visit_alias
-visit_withitem
-visit_match_case
-visit_pattern
-visit_MatchValue
-visit_MatchSingleton
-visit_MatchSequence
-visit_MatchMapping
-visit_MatchClass
-visit_MatchStar
-visit_MatchAs
-visit_MatchOr
-visit_type_ignore
-visit_TypeIgnore
-visit_type_param
-visit_TypeVar
-visit_ParamSpec
-visit_TypeVarTuple
-visit_slice
-visit_Index
-visit_ExtSlice
-visit_Suite
-visit_AugLoad
-visit_AugStore
-visit_Param
+    def visit_AST(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_mod(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Module(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Interactive(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Expression(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_FunctionType(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_stmt(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_FunctionDef(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AsyncFunctionDef(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ClassDef(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Return(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Delete(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Assign(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TypeAlias(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AugAssign(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AnnAssign(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_For(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AsyncFor(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_While(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_If(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_With(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AsyncWith(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Match(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Raise(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Try(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TryStar(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Assert(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Import(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ImportFrom(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Global(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Nonlocal(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Expr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Pass(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Break(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Continue(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_expr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_BoolOp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_NamedExpr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_BinOp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_UnaryOp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Lambda(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_IfExp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Dict(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Set(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ListComp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_SetComp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_DictComp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_GeneratorExp(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Await(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Yield(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_YieldFrom(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Compare(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Call(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_FormattedValue(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Interpolation(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_JoinedStr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TemplateStr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Constant(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Attribute(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Subscript(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Starred(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Name(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_List(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Tuple(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Slice(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_expr_context(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Load(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Store(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Del(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_boolop(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_And(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Or(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_operator(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Add(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Sub(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Mult(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatMult(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Div(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Mod(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Pow(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_LShift(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_RShift(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_BitOr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_BitXor(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_BitAnd(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_FloorDiv(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_unaryop(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Invert(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Not(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_UAdd(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_USub(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_cmpop(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Eq(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_NotEq(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Lt(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_LtE(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Gt(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_GtE(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Is(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_IsNot(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_In(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_NotIn(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_comprehension(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_excepthandler(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ExceptHandler(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_arguments(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_arg(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_keyword(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_alias(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_withitem(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_match_case(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_pattern(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchValue(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchSingleton(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchSequence(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchMapping(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchClass(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchStar(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchAs(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_MatchOr(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_type_ignore(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TypeIgnore(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_type_param(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TypeVar(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ParamSpec(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_TypeVarTuple(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_slice(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Index(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_ExtSlice(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Suite(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AugLoad(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_AugStore(self, node: AST):
+        return super().generic_visit(node)
+
+    def visit_Param(self, node: AST):
+        return super().generic_visit(node)
+
 #+end_example
 
 
 
+
+* Bugs
+It looks like when you deserialize a dictionary, or json, into the dataclass,
+Config, object it does not confirm the values with the Enum they come from.
 * Links
 https://docs.python.org/3/library/ast.html#ast.NodeTransformer

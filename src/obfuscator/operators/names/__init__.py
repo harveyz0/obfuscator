@@ -16,7 +16,7 @@ class Operations(Enum):
 
 
 def get_default_dataclass() -> type | Field:
-    return str, field(default=Operations.NONE)
+    return str, field(default=Operations.MANGLE)
 
 
 @register_operator(__name__.replace(".", "_"))
@@ -50,11 +50,12 @@ class NameOperator(BaseOperator):
             treewalker.setattr(v, callee)
             # setattr(treewalker, v, callee)
 
-    def mangle_name(self, transformer: NodeTransformer, node: AST) -> Any:
+    def mangle_name(self, node: AST, transformer: NodeTransformer) -> Any:
+        print("Inside the instance")
         return node
 
 
-def no_name_change(transformer: NodeTransformer, node: AST) -> Any:
+def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
     print("CHANINGINGINN NAMEEESSSS")
     return transformer.generic_visit(node)
 
@@ -63,11 +64,11 @@ def zero_ExcetHandler(transformer: NodeTransformer, node: ExceptHandler) -> Any:
     return transformer.generic_visit(node)
 
 
-def mangle_name(transformer: NodeTransformer, node) -> Any:
+def mangle_name(node: AST, transformer: NodeTransformer) -> Any:
     if hasattr(node, "name") and not hasattr(node, "id"):  # an ExceptHandler node
-        node.name = "boobs"
+        node.name = "wich"
     elif hasattr(node, "id"):
-        node.id = "tits"
+        node.id = "sand"
     return node
 
 
