@@ -1,10 +1,14 @@
+import sys
 from ast import Attribute, Call, Constant, Load, Name, NodeTransformer, match_case
 from base64 import b85decode, b85encode
 from dataclasses import Field, field
 from enum import Enum
 from typing import Any
 
-from obfuscator import BaseTreeWalker
+from ...opregistry.registry import register_operator
+from ...treewalker import BaseTreeWalker
+
+print("STRINGSSSSS")
 
 
 class Operations(Enum):
@@ -13,8 +17,13 @@ class Operations(Enum):
     B85 = "b85"
 
 
-def get_default() -> Field:
-    return field(default=Operations.NONE)
+def get_default_dataclass() -> type | Field:
+    return str, field(default=Operations.DELETE)
+
+
+@register_operator(__name__.replace(".", "_"))
+def get_operator_module():
+    return sys.modules[__name__]
 
 
 def register_with_treewalker(walker: BaseTreeWalker, op: Operations):
@@ -31,10 +40,13 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
     callee = same_string
     match operations:
         case Operations.DELETE:
+            print("DELLTINGINIGN")
             callee = delete_string
         case Operations.B85:
+            print("B85 SHIT")
             callee = one_string
         case Operations.NONE:
+            print("NOTHING")
             callee = same_string
     for v in visitors_requested():
         treewalker.setattr(v, callee)
@@ -45,14 +57,14 @@ def b85_add_import(self, *args) -> str:
     return self.source
 
 
-def same_string(transformer: NodeTransformer, node: Constant):
+def same_string(node: Constant, transformer: NodeTransformer):
     """
     Do nothing just return the string we got.
     """
     return transformer.generic_visit(node)
 
 
-def one_string(transformer: NodeTransformer, node: Constant) -> Any:
+def one_string(node: Constant, transformer: NodeTransformer) -> Any:
     """
     Encode all strings into base 85. This would require us to add the import to the top of the
         source tree.
@@ -73,6 +85,6 @@ def one_string(transformer: NodeTransformer, node: Constant) -> Any:
     )
 
 
-def delete_string(transformer: NodeTransformer, node: Constant) -> Any:
+def delete_string(node: Constant, transformer: NodeTransformer) -> Any:
     node.value = ""
     return transformer.generic_visit(node)

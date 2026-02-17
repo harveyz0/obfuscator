@@ -9,7 +9,7 @@ pprint.pprint(sys.path)
 print(os.getcwd())
 from unittest import TestCase
 
-from obfuscator import BaseTreeWalker
+from obfuscator.treewalker import BaseTreeWalker
 
 from .snippets import exec_tests
 
@@ -39,7 +39,10 @@ def toeplitz_multiplication(u, c, r=None):
 
 class TestConstants(TestCase):
     def test_snippets(self):
-        from obfuscator.operators import names
+        import pudb
+
+        pudb.set_trace()
+        from obfuscator.operators import names, strings
 
         # obf = Obfuscator()
         obf = create_treewalker_from_config(
@@ -50,11 +53,11 @@ class TestConstants(TestCase):
             obf.source = e
             print(obf.obfuscate())
             cnt += 1
-            # if cnt > 5:
-            #    return
+            if cnt > 5:
+                return
 
     def test_constant(self):
-        from obfuscator.operators import names
+        from obfuscator.operators import names, strings
 
         obf = create_treewalker_from_config(
             get_default_config(get_all_known_operators()), get_all_known_operators()

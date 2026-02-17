@@ -79,7 +79,7 @@ class BaseTreeWalker(NodeTransformer):
         m = self.generic_visit
         if isinstance(node.value, str):
             m = getattr(self, "visit_String", self.generic_visit)
-        m(node, self)
+        return m(node, self)
 
     def generic_visit(self, node: AST, *transformer) -> AST:
         """
@@ -103,6 +103,9 @@ class BaseTreeWalker(NodeTransformer):
         """
         obfuscate will call the functions to parse and visit all the nodes in source.
         """
+        # import pudb
+
+        # pudb.set_trace()
         ast = self.parse()
         ast = self.visit(ast)
         return unparse(ast)

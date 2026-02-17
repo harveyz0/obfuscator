@@ -1,8 +1,13 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 _all_operators = {}
 
 
 def register_operator(name):
     def reg_op(func):
+        logger.debug(f"Register operator {name} = {func}")
         _all_operators[name] = func
 
     return reg_op

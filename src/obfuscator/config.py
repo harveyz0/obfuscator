@@ -1,6 +1,6 @@
 from dataclasses import fields, make_dataclass
 
-from obfuscator import BaseTreeWalker
+from .treewalker import BaseTreeWalker
 
 
 def get_config(operators: dict):

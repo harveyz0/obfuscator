@@ -1,4 +1,4 @@
-from . import BaseTreeWalker
+from .treewalker import BaseTreeWalker
 
 # The current treewalker for this instance
 _current_treewalker = None

@@ -1,10 +1,9 @@
+* TODOZ
+** TODO Insert logging module
+** TODO Fix config loading so it'll resolve the strings to an enum
+*** Really we want it to fail if it doesn't match.
 * Last Time On...
-I got everything interconnected but Config is still running on the default
-values and not the configured values. I expected the operators to get the
-transformer and the node but because I injected it into the ~visit_*~ it only gets
-the node. Which also means my stuff doesn't catch any of it. Which means we may
-not get the recursive from it. I think we should probably have treewalker catch
-the visits_ then call the operators from there?
+I got string deletion working. Which means the ~visit_~ injection is working.
 * NodeTransformer
 The docs make me think we are supposed to subclass NodeTransformer then override
 the ~visit_classname~ methods in order to operate on specific pieces.

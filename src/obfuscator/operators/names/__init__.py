@@ -4,10 +4,11 @@ from dataclasses import Field, field
 from enum import Enum
 from typing import Any
 
-from obfuscator import BaseOperator, BaseTreeWalker
-from obfuscator.opregistry.registry import register_operator
-
+from ...opregistry.registry import register_operator
+from ...treewalker import BaseOperator, BaseTreeWalker
 from .namemap import NameMap
+
+print("NAMESSSS")
 
 
 class Operations(Enum):
