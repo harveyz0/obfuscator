@@ -48,7 +48,6 @@ class NameOperator(BaseOperator):
 
         for v in self.visitors_requested():
             treewalker.setattr(v, callee)
-            # setattr(treewalker, v, callee)
 
     def mangle_name(self, node: AST, transformer: NodeTransformer) -> Any:
         print("Inside the instance")
