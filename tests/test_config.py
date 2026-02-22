@@ -1,24 +1,85 @@
+import logging
+import sys
 from pprint import pprint
-from unittest import TestCase
+from unittest import TestCase, skip
 
 # from obfuscator import Obfuscator
-from obfuscator.config import (
-    create_treewalker_from_config,
-    get_config,
+from obfuscator.operators import names, strings
+from obfuscator.opregistry.config import (
+    ConfigError,
+    OperationsConfig,
     get_default_config,
 )
-from obfuscator.operators import names, strings
-from obfuscator.opregistry.registry import get_all_known_operators
+from obfuscator.opregistry.register import get_all_known_operators
+
+from . import thelogger
+
+logger = thelogger.get_logger(__name__)
+
+JSON_CONFIG = (
+    '{"obfuscator_operators_names": "NONE", "obfuscator_operators_strings": "NONE"}',
+    '{"obfuscator_operators_names": "MANGLE", "obfuscator_operators_strings": "delete"}',
+)
+
+JSON_ERROR_CONFIG = (
+    '{"obfuscator_operators_names": "NOT AN OPERATION", "obfuscator_operators_strings": "YOU ARE AN OPERATION WITH A NEW LINE!!!"}',
+)
+
+MUTATE_FILENAME = "test_config_mutate_dump.json"
 
 
 class TestConfig(TestCase):
-    def test_get_config(self):
-        c = get_config(get_all_known_operators())
-        cfg = get_default_config(get_all_known_operators())
-        tw = create_treewalker_from_config(cfg, get_all_known_operators())
-        import pudb
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mutatorConfig = None
+        return super().setUpClass()
 
-        pudb.set_trace()
-        for i in cfg:
-            print(i)
-        # pprint(cfg.asdict())
+    # def test_get_config(self):
+    #    cfg = get_default_config(get_all_known_operators())
+    #    for i in cfg:
+    #        print(i)
+
+    @skip("shit now")
+    def test_dump_config(self):
+        cfg = get_all_known_operators().load_default_config()
+        cfg = get_default_config(get_all_known_operators())
+        jsonstr = cfg.dump("test_config_dump.json")
+        self.assertEqual(JSON_CONFIG[0], jsonstr)
+
+    # @skip("Don't care right now")
+    def test_changed_config(self):
+        ops = get_all_known_operators()
+        cfg = ops.load_default_config()
+        for k, m in ops.items():
+            cur = cfg[k]
+            for o in m().Operations:
+                if o != cur:
+                    cfg[k] = o
+                    break
+        ops.operations = cfg
+        self.mutatorConfig = cfg
+
+    def test_dump_mutated_config(self):
+        ops = get_all_known_operators()
+        cfg = ops.load_default_config()
+        for k, m in ops.items():
+            cur = cfg[k]
+            for o in m().Operations:
+                if o != cur:
+                    cfg[k] = o
+                    break
+        ops.operations = cfg
+        cfg.dump(MUTATE_FILENAME)
+
+    def test_load_from_json(self):
+        cfg = OperationsConfig.from_json(JSON_CONFIG[1])
+        print()
+        logger.debug(cfg.data)
+
+    def test_load_from_json_error(self):
+        ops = get_all_known_operators()
+        cfg = OperationsConfig.from_json(JSON_ERROR_CONFIG[0])
+        with self.assertRaises(ConfigError) as ctx:
+            ops.operations = cfg
+        print()
+        logger.debug(ctx.exception)

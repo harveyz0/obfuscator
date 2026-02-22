@@ -1,0 +1,4 @@
+
+* Tests
+~python -m unittest --verbose tests/test_config.py~ Run this command to run all the tests in that
+  file.

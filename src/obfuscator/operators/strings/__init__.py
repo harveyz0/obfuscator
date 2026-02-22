@@ -1,24 +1,32 @@
 import sys
-from ast import Attribute, Call, Constant, Load, Name, NodeTransformer, match_case
+from ast import (Attribute, Call, Constant, Load, Name, NodeTransformer,
+                 match_case)
 from base64 import b85decode, b85encode
-from dataclasses import Field, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
+from ...opregistry import ConfigError
 from ...opregistry.registry import register_operator
 from ...treewalker import BaseTreeWalker
 
-print("STRINGSSSSS")
+operator_name = __name__.replace(".", "_")
 
 
-class Operations(Enum):
+class Operations(StrEnum):
     DELETE = "delete"
     NONE = "NONE"
     B85 = "b85"
 
 
-def get_default_dataclass() -> type | Field:
-    return str, field(default=Operations.DELETE)
+def get_operations() -> Enum:
+    return Operations
+
+
+def get_default_operation() -> Operations:
+    return Operations.NONE
+
+
+def validate_operation(operation: str) -> Operations:
 
 
 @register_operator(__name__.replace(".", "_"))

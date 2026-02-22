@@ -1,17 +1,16 @@
 import os
 import pprint
 import sys
+from unittest import TestCase
 
 from obfuscator.config import create_treewalker_from_config, get_default_config
 from obfuscator.opregistry.registry import get_all_known_operators
-
-pprint.pprint(sys.path)
-print(os.getcwd())
-from unittest import TestCase
-
 from obfuscator.treewalker import BaseTreeWalker
 
+from . import thelogger
 from .snippets import exec_tests
+
+logger = thelogger.get_logger(__name__)
 
 STR_CONSTANT = "'mystring'"
 BSTR_CONSTANT = "b'mystring'"
@@ -39,9 +38,6 @@ def toeplitz_multiplication(u, c, r=None):
 
 class TestConstants(TestCase):
     def test_snippets(self):
-        import pudb
-
-        pudb.set_trace()
         from obfuscator.operators import names, strings
 
         # obf = Obfuscator()

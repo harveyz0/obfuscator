@@ -4,20 +4,35 @@ from dataclasses import Field, field
 from enum import Enum
 from typing import Any
 
+from ...opregistry import ConfigError
 from ...opregistry.registry import register_operator
 from ...treewalker import BaseOperator, BaseTreeWalker
 from .namemap import NameMap
 
-print("NAMESSSS")
+operator_name = __name__.replace(".", "_")
 
 
-class Operations(Enum):
+class Operations(str, Enum):
     NONE = "NONE"
     MANGLE = "MANGLE"
 
 
-def get_default_dataclass() -> type | Field:
-    return str, field(default=Operations.MANGLE)
+def get_operations() -> Enum:
+    return Operations
+
+
+def validate_operation(operation: str) -> Operations:
+    op = operation
+    if isinstance(operation, Operations):
+        op = operation.value
+    try:
+        return Operations[op]
+    except KeyError:
+        raise ConfigError(f"[{operator_name}] Do not know operation [{operation}]")
+
+
+def get_default_operation() -> Operations:
+    return Operations.NONE
 
 
 @register_operator(__name__.replace(".", "_"))
