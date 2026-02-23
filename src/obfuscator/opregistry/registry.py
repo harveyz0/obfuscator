@@ -1,13 +1,39 @@
+import logging
+
+from obfuscator.treewalker import BaseTreeWalker
+
 from .config import OperationsConfig
+
+logger = logging.getLogger(__name__)
 
 
 class OperatorRegistry:
+    """
+    OperatorRegistry will contain both the operators and they're callable holders as well as the
+    operations we want each of the operators to carry out.
+
+    Args:
+        operators (dict) : A unique name as the key and the callable object that returns the holder
+        for all the callable attributes we expect an operator to have.
+    """
+
     def __init__(self, operators) -> None:
         self.operators = {}
         self.__operations = OperationsConfig()
 
+    @classmethod
+    def from_config(cfg: OperationsConfig, operators: dict):
+        op = OperatorRegistry(operators)
+        op.operations = cfg
+
     @property
     def operations(self):
+        """
+        OperatorRegistry.operations (OperationsConfig) is an instance of OperationsConfig that will
+        contain all the operations expected for a run of the tree walker.
+        You should overwrite this if you want to change the operations. Setting this will trigger a
+        call to `self.register_operation` and all the exceptions that come with that.
+        """
         return self.__operations
 
     @operations.setter
@@ -17,17 +43,60 @@ class OperatorRegistry:
             self.register_operation(k, v)
 
     def register_operator(self, name, func):
+        """
+        OperatorRegistry.register_operator will put an operator into the dictionary of
+        self.operators and then self.register_operation.
+
+        Arguments:
+            name: str name of the operator.
+            func: A holder for the particular callables that make an operator
+
+        Exceptions:
+            ValueError : This is raised when an operator by the same name already exists in the
+            dictionary.
+            AttributeError : If func does not contain a function called `get_default_operation` that
+            takes no arguments.
+        """
+        if name in self.operators:
+            raise ValueError(f"Operator of type {name} already exists")
         validate_operator(func())
         logger.debug(f"Register operator {name} = {func}")
         self.operators[name] = func
         self.register_operation(name, self.get_callable(name).get_default_operation())
 
     def register_operation(self, name, operation):
+        """
+        OperatorRegistry.register_operation will take the name of an operator and an operation.
+        Validate with the operator that operation is legal and then make that the wanted operation.
+
+        Arguments:
+            name : str name that references the operator we want
+            operation : Any value that the operator deems valid
+
+        Exception:
+            opregistry.config.ConfigError : Will be raised from a call to the operators
+            `validate_operation`
+            AttributeError : Will be raised if the callable from gotten from name does not have a
+            function taking one argument by the name of `validate_operation`
+
+        """
         self.__operations.register_operation(
             name, self.get_callable(name).validate_operation(operation)
         )
 
     def get_callable(self, name):
+        """
+        OperatorRegistry.get_callable will return the actually callable instance that contains the
+        expected functions.
+
+        Arguments:
+            name : str being the name of the operator we need
+
+        Exception:
+            If the value stored alongside the name is not callable it'll throw an exception I just
+            don't know which one.
+
+        """
         return self.operators[name]()
 
     def get_operation(self, name):
@@ -37,21 +106,50 @@ class OperatorRegistry:
         self.register_operator(name, func)
 
     def __getitem__(self, name):
+        """
+        This is just a convince function so that we can key the name on ourself.
+        """
         return self.operators.__getitem__(name)
 
     def items(self):
+        """
+        Convince function so that we can call down to the dictionary stored in operators without
+        needing to do so directly
+        """
         return self.operators.items()
 
     def to_json(self) -> str:
+        """
+        OperatorRegistry.to_json just calls through to the `OperationsConfig.to_json` function so
+        that it's easy to build out the config.
+        """
         return self.operations.to_json()
 
     def load_default_config(self) -> OperationsConfig:
+        """
+        OperatorRegistry.load_default_config will build out the OperationsConfig stored in
+        self.operators to be consistent with the operators currently stored in the registry. It does
+        this by calling the `get_default_operation` on every operator.
+
+        Exceptions:
+            AttributeError: If the operator does not have the callable `get_default_operation`
+
+        Return:
+            self.operations : OperationsConfig
+        """
         for k, v in self.operators.items():
             self.register_operation(k, v().get_default_operation())
         return self.operations
 
     def check_for_overlap(self):
+        """
+        OperatorRegistry.check_for_overlap will look at all the requested visitors each operator
+        wants and see if any of them want the same visitor.
+        """
         raise NotImplementedError("TODO")
+
+    def get_walker(self, walker_type=BaseTreeWalker):
+        pass
 
 
 """

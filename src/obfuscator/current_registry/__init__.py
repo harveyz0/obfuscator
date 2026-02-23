@@ -1,13 +1,19 @@
-import logging
-
-logger = logging.getLogger(__name__)
-
-from . import OperatorRegistry
+from ..opregistry.registry import OperatorRegistry
 
 _all_operators = OperatorRegistry({})
 
 
 def register_operator(name):
+    """
+    This function will register your operator with the current operator registry. You should pass in
+    a unique name for your operator. The recommendation is to just do ~__name__.replace(".", "_")~.
+    If this name is not unique it will step over other operators.
+
+    Arguments:
+        name : str being a unique name of your operator
+
+    """
+
     def reg_op(func):
         return _all_operators.register_operator(name, func)
 

@@ -4,8 +4,9 @@ from dataclasses import Field, field
 from enum import Enum
 from typing import Any
 
+from ...current_registry import register_operator
 from ...opregistry import ConfigError
-from ...opregistry.registry import register_operator
+from ...opregistry import validate_operation as super_validate_operation
 from ...treewalker import BaseOperator, BaseTreeWalker
 from .namemap import NameMap
 
@@ -22,20 +23,14 @@ def get_operations() -> Enum:
 
 
 def validate_operation(operation: str) -> Operations:
-    op = operation
-    if isinstance(operation, Operations):
-        op = operation.value
-    try:
-        return Operations[op]
-    except KeyError:
-        raise ConfigError(f"[{operator_name}] Do not know operation [{operation}]")
+    return super_validate_operation(operation, Operations)
 
 
 def get_default_operation() -> Operations:
     return Operations.NONE
 
 
-@register_operator(__name__.replace(".", "_"))
+@register_operator(operator_name)
 def get_operator_module():
     return sys.modules[__name__]
 

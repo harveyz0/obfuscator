@@ -8,7 +8,6 @@ from pkgutil import iter_modules
 from .config import (
     ConfigError,
     OperationsConfig,
-    create_treewalker_from_config,
     get_config,
     get_default_config,
     load_config,
@@ -21,7 +20,6 @@ logger = logging.getLogger(__name__)
 __all__ = [
     ConfigError.__name__,
     OperationsConfig.__name__,
-    create_treewalker_from_config.__name__,
     get_config.__name__,
     get_default_config.__name__,
     load_config.__name__,

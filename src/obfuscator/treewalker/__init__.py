@@ -3,6 +3,21 @@ from enum import Enum
 
 
 class BaseTreeWalker(NodeTransformer):
+    """
+    BaseTreeWalker will store a source code string then call the approiate functions in ast. If you
+    want to be called as the walker walks you have to inject yourself into the visit_* call
+    functions using setattr. Look at the NodeTransformer documentation for the visits expected.
+
+    A visit_String has been added back in as it was removed from the NodeTransformer. This will
+    trigger on a call to visit_Constant where the node.value is a string instance.
+
+    If you need to change the original source code you should add yourself to the
+    BaseTreeWalker.add_source_changed_handlers function call. These callables will be called after
+    the `self.source` is changed. Once in your handler you have to return the string you want as the
+    new `self.source`. If you set the `self.source` you will trigger another call to all the
+    handlers which will likely cause an infinte loop.
+    """
+
     def __init__(self) -> None:
         super().__init__()
         self.__source = ""
@@ -26,7 +41,7 @@ class BaseTreeWalker(NodeTransformer):
     def source(self, newVal: str):
         self.__source = newVal
         for h in self.source_changed_handlers:
-            h(self, newVal)
+            self.__source = h(self, newVal)
 
     def add_source_changed_handlers(self, *handlers):
         """
@@ -97,15 +112,12 @@ class BaseTreeWalker(NodeTransformer):
         Exceptions:
             AttributeError : This will get thrown by Python if it cannot find set_visitors
         """
-        operator.set_visitors(self, operation)
+        operator.register_with_treewalker(self, operation)
 
     def obfuscate(self) -> str:
         """
         obfuscate will call the functions to parse and visit all the nodes in source.
         """
-        # import pudb
-
-        # pudb.set_trace()
         ast = self.parse()
         ast = self.visit(ast)
         return unparse(ast)
@@ -114,6 +126,26 @@ class BaseTreeWalker(NodeTransformer):
         # We probably don't need this anymore.
         # print(f"LOOKING FOR {name}")
         return super().__getattribute__(name)
+
+    @classmethod
+    def from_OperatorRegistry(cls, registry):
+        walker = cls()
+        for k, _ in registry.items():
+            walker.register_operator(
+                registry.get_callable(k), registry.get_operation(k)
+            )
+        return walker
+
+
+"""
+def create_treewalker_from_config(cfg, operators):
+    # TODO : I don't think this works anymore
+    walker = BaseTreeWalker()
+    for f in fields(cfg):
+        operators[f.name]().register_with_treewalker(walker, f.default)
+        # walker.register_operator(operators[f.name](), f.default)
+    return walker
+"""
 
 
 # In another world operators would be of this type but it doesn't matter if the functions are in a

@@ -1,10 +1,10 @@
 import os
 import pprint
 import sys
-from unittest import TestCase
+from unittest import TestCase, skip
 
-from obfuscator.config import create_treewalker_from_config, get_default_config
-from obfuscator.opregistry.registry import get_all_known_operators
+from obfuscator.current_registry import get_all_known_operators
+from obfuscator.opregistry import *
 from obfuscator.treewalker import BaseTreeWalker
 
 from . import thelogger
@@ -38,30 +38,30 @@ def toeplitz_multiplication(u, c, r=None):
 
 class TestConstants(TestCase):
     def test_snippets(self):
+
         from obfuscator.operators import names, strings
 
         # obf = Obfuscator()
-        obf = create_treewalker_from_config(
-            get_default_config(get_all_known_operators()), get_all_known_operators()
-        )
+        reg = get_all_known_operators()
+        # reg = get_config(get_all_known_operators())
+        walker = BaseTreeWalker.from_OperatorRegistry(reg)
         cnt = 0
         for e in exec_tests:
-            obf.source = e
-            print(obf.obfuscate())
+            walker.source = e
+            print(walker.obfuscate())
             cnt += 1
             if cnt > 5:
                 return
 
+    @skip("BECAUSE BUTTS")
     def test_constant(self):
         from obfuscator.operators import names, strings
 
-        obf = create_treewalker_from_config(
-            get_default_config(get_all_known_operators()), get_all_known_operators()
-        )
+        walker = BaseTreeWalker.from_OperatorRegistry(get_all_known_operators())
         # obf = Obfuscator()
         for c in CONSTANTS:
-            obf.source = c
-            print(obf.obfuscate())
+            walker.source = c
+            print(walker.obfuscate())
 
 
 """

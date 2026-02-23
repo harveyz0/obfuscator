@@ -1,12 +1,12 @@
 import sys
-from ast import (Attribute, Call, Constant, Load, Name, NodeTransformer,
-                 match_case)
+from ast import Attribute, Call, Constant, Load, Name, NodeTransformer, match_case
 from base64 import b85decode, b85encode
 from enum import Enum, StrEnum
 from typing import Any
 
+from ...current_registry import register_operator
 from ...opregistry import ConfigError
-from ...opregistry.registry import register_operator
+from ...opregistry import validate_operation as super_validate_operation
 from ...treewalker import BaseTreeWalker
 
 operator_name = __name__.replace(".", "_")
@@ -27,9 +27,10 @@ def get_default_operation() -> Operations:
 
 
 def validate_operation(operation: str) -> Operations:
+    return super_validate_operation(operation, Operations)
 
 
-@register_operator(__name__.replace(".", "_"))
+@register_operator(operator_name)
 def get_operator_module():
     return sys.modules[__name__]
 
@@ -61,8 +62,7 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
 
 
 def b85_add_import(self, *args) -> str:
-    self.source = "from base64 import b85decode\n" + self.source
-    return self.source
+    return "from base64 import b85decode\n" + self.source
 
 
 def same_string(node: Constant, transformer: NodeTransformer):

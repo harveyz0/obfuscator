@@ -1,8 +1,7 @@
 from collections import UserDict
 from enum import Enum
 from json import dumps, loads
-
-from ..treewalker import BaseTreeWalker
+from typing import Callable
 
 
 class ConfigError(Exception):
@@ -10,10 +9,23 @@ class ConfigError(Exception):
 
 
 class OperationsConfig(UserDict):
+    """
+    OperationsConfig is just a container of a dictionary object. Each key is the unique name of an
+    operator. While the value is the operation expected of that operator. This class does not
+    validate the operation has it does not have a reference to the actual operator.
+    """
+
     def register_operation(self, name, value):
+        """
+        OperationsConfig.register_operation will just insert the key value pair into the dictionary.
+        """
         super().__setitem__(name, value)
 
     def to_json(self) -> str:
+        """
+        OperationsConfig.to_json just returns the call to `json.dumps`. It is expected that the
+        operations values are serializable to JSON
+        """
         return dumps(self.data)
 
     def dump(self, filename) -> str:
@@ -24,7 +36,17 @@ class OperationsConfig(UserDict):
 
     @classmethod
     def from_json(cls, jsobj: str) -> OperationsConfig:
+        """
+        OperationsConfig.from_json will call `json.loads` on a string object representing a JSON
+        object.
+        Return: Instance of `OperationsConfig`
+        """
         return cls(**loads(jsobj))
+
+    @classmethod
+    def from_dict(cls, operators: dict) -> OperationsConfig:
+        # This will probably just be the get_config function
+        pass
 
 
 def get_config(operators: dict) -> OperationsConfig:
@@ -45,25 +67,32 @@ def get_config(operators: dict) -> OperationsConfig:
     return c
 
 
-def validate_operation(operation: str, optype: Enum):
+def validate_operation(operation, optype: Callable):
+    """
+    opregistry.config.validate_operation is a convince function that will check that the operation
+    argument is a type of optype.
+
+    Argument:
+        operation : This should be a valid value for whatever type if optype
+        optype : This should be some callable that accepts operation as an argument and returns the
+        correct instance of the operations expected by an operator.
+
+    Exceptions:
+        opregistry.config.ConfigError : Will be thrown if the call to optype(operation) throws an
+        Exception
+    """
     if isinstance(operation, optype):
         return operation
     try:
-        return Operations(operation)
-    except ValueError:
-        raise ConfigError(f"{operator_name} Do not know operation {operation}")
+        return optype(operation)
+    except Exception:
+        raise ConfigError(
+            f"{optype.__module__}.{optype.__qualname__} Do not know operation {operation}"
+        )
 
 
 def get_default_config(operators: dict):
     return get_config(operators)
-
-
-def create_treewalker_from_config(cfg, operators):
-    walker = BaseTreeWalker()
-    for f in fields(cfg):
-        operators[f.name]().register_with_treewalker(walker, f.default)
-        # walker.register_operator(operators[f.name](), f.default)
-    return walker
 
 
 def load_config(jstr: str, operators):
