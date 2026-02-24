@@ -7,6 +7,32 @@ from .config import OperationsConfig
 logger = logging.getLogger(__name__)
 
 
+class Orchestrator:
+    def __init__(self, operators: dict, walkertype=BaseTreeWalker) -> None:
+        if isinstance(operators, OperatorRegistry):
+            self.opregistry = operators
+        elif isinstance(operators, dict):
+            self.opregistry = OperatorRegistry(**operators)
+        else:
+            raise ValueError(
+                f"operators should be either a dictionary or OperatorRegistry, {type(operators)}"
+            )
+        self.walker = walkertype()
+
+    def set_operation(self, name, operation):
+        self.opregistry.register_operation(name, operation)
+
+    def register_with_treewalker(self):
+        for k in self.opregistry:
+            self.walker.register_operator(
+                self.opregistry.get_callable(k), self.opregistry.get_operation(k)
+            )
+        return self.walker
+
+    def clear_walker(self, walkertype=BaseTreeWalker):
+        self.walker = walkertype()
+
+
 class OperatorRegistry:
     """
     OperatorRegistry will contain both the operators and they're callable holders as well as the
@@ -17,14 +43,11 @@ class OperatorRegistry:
         for all the callable attributes we expect an operator to have.
     """
 
-    def __init__(self, operators) -> None:
+    def __init__(self, **operators) -> None:
         self.operators = {}
         self.__operations = OperationsConfig()
-
-    @classmethod
-    def from_config(cfg: OperationsConfig, operators: dict):
-        op = OperatorRegistry(operators)
-        op.operations = cfg
+        for k, v in operators.items():
+            self.register_operator(k, v)
 
     @property
     def operations(self):
@@ -110,6 +133,9 @@ class OperatorRegistry:
         This is just a convince function so that we can key the name on ourself.
         """
         return self.operators.__getitem__(name)
+
+    def __iter__(self):
+        return self.operators.__iter__()
 
     def items(self):
         """

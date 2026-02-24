@@ -1,3 +1,10 @@
+* Operators
+Operators should have a decorated function, the builtin is
+~obfuscator.current_registry.reqister_operator~ passing it a unique name of the
+operator.
+** Operations
+The operator is expected to have a config that tells it how to operate. This can
+be any JSON serializable object.
 
 * Tests
 ~python -m unittest --verbose tests/test_config.py~ Run this command to run all the tests in that

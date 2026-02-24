@@ -5,6 +5,7 @@ from unittest import TestCase, skip
 
 from obfuscator.current_registry import get_all_known_operators
 from obfuscator.opregistry import *
+from obfuscator.opregistry.registry import Orchestrator
 from obfuscator.treewalker import BaseTreeWalker
 
 from . import thelogger
@@ -18,7 +19,7 @@ INT_CONSTANT = "0"
 FLOAT_CONSTANT = "0.24"
 
 
-CONSTANTS = (STR_CONSTANT, INT_CONSTANT, FLOAT_CONSTANT)
+CONSTANTS = (BSTR_CONSTANT, STR_CONSTANT, INT_CONSTANT, FLOAT_CONSTANT)
 
 test_func = """
 def toeplitz_multiplication(u, c, r=None):
@@ -34,6 +35,13 @@ def toeplitz_multiplication(u, c, r=None):
 
     return y1[0:n]
 """
+REMOVE_STRINGS = (
+    '{"obfuscator_operators_names": "NONE", "obfuscator_operators_strings": "delete"}'
+)
+
+NAME_MANGLE = (
+    '{"obfuscator_operators_names": "MANGLE", "obfuscator_operators_strings": "NONE"}'
+)
 
 
 class TestConstants(TestCase):
@@ -41,14 +49,12 @@ class TestConstants(TestCase):
 
         from obfuscator.operators import names, strings
 
-        # obf = Obfuscator()
-        reg = get_all_known_operators()
-        # reg = get_config(get_all_known_operators())
-        walker = BaseTreeWalker.from_OperatorRegistry(reg)
+        orch = Orchestrator(get_all_known_operators())
+        orch.register_with_treewalker()
         cnt = 0
         for e in exec_tests:
-            walker.source = e
-            print(walker.obfuscate())
+            orch.walker.source = e
+            print(orch.walker.obfuscate())
             cnt += 1
             if cnt > 5:
                 return
@@ -57,11 +63,22 @@ class TestConstants(TestCase):
     def test_constant(self):
         from obfuscator.operators import names, strings
 
-        walker = BaseTreeWalker.from_OperatorRegistry(get_all_known_operators())
-        # obf = Obfuscator()
+        orch = Orchestrator(get_all_known_operators())
+        orch.register_with_treewalker()
         for c in CONSTANTS:
-            walker.source = c
-            print(walker.obfuscate())
+            orch.walker.source = c
+            print(orch.walker.obfuscate())
+
+    def test_string_delete(self):
+        from obfuscator.operators import names, strings
+
+        cfg = OperationsConfig.from_json(REMOVE_STRINGS)
+        orch = Orchestrator(get_all_known_operators())
+        orch.opregistry.operations = cfg
+        orch.register_with_treewalker()
+        for c in CONSTANTS:
+            orch.walker.source = c
+            print(orch.walker.obfuscate())
 
 
 """

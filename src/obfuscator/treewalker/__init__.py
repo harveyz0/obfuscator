@@ -127,15 +127,6 @@ class BaseTreeWalker(NodeTransformer):
         # print(f"LOOKING FOR {name}")
         return super().__getattribute__(name)
 
-    @classmethod
-    def from_OperatorRegistry(cls, registry):
-        walker = cls()
-        for k, _ in registry.items():
-            walker.register_operator(
-                registry.get_callable(k), registry.get_operation(k)
-            )
-        return walker
-
 
 """
 def create_treewalker_from_config(cfg, operators):

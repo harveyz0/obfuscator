@@ -1,6 +1,6 @@
 from ..opregistry.registry import OperatorRegistry
 
-_all_operators = OperatorRegistry({})
+_all_operators = OperatorRegistry()
 
 
 def register_operator(name):
