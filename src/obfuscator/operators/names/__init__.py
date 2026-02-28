@@ -8,7 +8,7 @@ from typing import Any
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
 from ...opregistry import validate_operation as super_validate_operation
-from ...treewalker import BaseOperator, BaseTreeWalker
+from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 from .namemap import NameMap
 
 operator_name = __name__.replace(".", "_")
@@ -19,6 +19,7 @@ class Operations(StrEnum):
     MANGLE = "MANGLE"
 
 
+# TODO : Add a seed to this thing
 @dataclass
 class NameConfig:
     mangle_builtins: bool
@@ -67,7 +68,7 @@ class NameOperator(BaseOperator):
 
     @staticmethod
     def visitors_requested() -> tuple[str]:
-        return ("visit_Name",)
+        return (visitsnames.VISIT_NAME,)
 
     def set_visitors(self, treewalker: BaseTreeWalker, operation: Operations):
         callee = no_name_change

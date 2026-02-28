@@ -3,7 +3,8 @@ from sys import stdout
 
 
 def get_logger(name, level=logging.DEBUG):
-    logging.getLogger().handlers.clear()
+    # logging.getLogger().handlers.clear()
+    logging.getLogger("obfuscator.treewalker").setLevel(logging.INFO)
     this_logger = logging.getLogger(name)
     this_logger.setLevel(level=level)
     handler = logging.StreamHandler(stream=stdout)

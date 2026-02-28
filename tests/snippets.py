@@ -368,16 +368,21 @@ eval_tests = [
 
 joinedstr = [
     # JoinedStr and FormattedValue
+    # FormattedValue(value=Call(func=Name(id='foo', ctx=Load()), args=[Name(id='a', ctx=Load())]), conversion=-1, format_spec=JoinedStr(values=[Constant(value='.2f')]))
+    "f'do this other foo {foo(a):.2f}'",
     "f'{a}'",
     "f'{a:.2f}'",
     "f'{a!r}'",
     "f'foo({a})'",
-  # TemplateStr and Interpolation
-  "t'{a}'",
-  "t'{a:.2f}'",
-  "t'{a!r}'",
-  "t'{a!r:.2f}'",
-  "t'foo({a})'",
+    "f'some fun {foo(a)}'",
+]
+
+templatestr = [
+    "t'{a:.2f}in template str{b}'",
+    "t'{a:.2f}'",
+    "t'{a!r}'",
+    "t'{a!r:.2f}'",
+    "t'foo({a})'",
 ]
 delete_strings = [
     # Module docstring

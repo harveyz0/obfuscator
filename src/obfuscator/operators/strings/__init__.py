@@ -4,6 +4,7 @@ from ast import (
     Attribute,
     Call,
     Constant,
+    FormattedValue,
     JoinedStr,
     Load,
     Name,
@@ -59,6 +60,7 @@ def visitors_requested() -> tuple[str]:
         visitsnames.VISIT_STRING,
         visitsnames.VISIT_JOINEDSTR,
         visitsnames.VISIT_TEMPLATESTR,
+        visitsnames.VISIT_FORMATTEDVALUE,
     )
 
 
@@ -70,6 +72,7 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
             logger.debug(f"{__name__} operation is delete_string {operations}")
             callee[visitsnames.VISIT_STRING] = delete_string
             callee[visitsnames.VISIT_JOINEDSTR] = delete_joined_str
+            callee[visitsnames.VISIT_TEMPLATESTR] = delete_formated_str
         case Operations.B85:
             logger.debug(f"{__name__} operation is one_string {operations}")
             callee[visitsnames.VISIT_STRING] = one_string
@@ -81,18 +84,22 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
 
 
 def obfu_template_str(node: TemplateStr, transformer: BaseTreeWalker):
-    import pudb
-
-    # pudb.set_trace()
     # print(node)
     return node
 
 
-def delete_joined_str(node: JoinedStr, transformer: NodeTransformer):
-    import pudb
+def delete_formated_str(node: FormattedValue, transformer: BaseTreeWalker):
+    return FormattedValue(
+        value=transformer.visit(node.value),
+        conversion=node.conversion,
+        format_spec=node.format_spec,
+    )
 
-    # pudb.set_trace()
-    return Constant("", kind=str)
+
+def delete_joined_str(node: JoinedStr, transformer: BaseTreeWalker):
+    # JoinedStr(values=[Constant(value='do this other foo '), FormattedValue(value=Call(func=Name(id='foo', ctx=Load()), args=[Name(id='a', ctx=Load())]), conversion=-1, format_spec=JoinedStr(values=[Constant(value='.2f')]))])
+    # I could probably replace this with a call into generic_visit passing the node
+    return JoinedStr(values=[transformer.visit(v) for v in node.values])
 
 
 def b85_add_import(self, *args) -> str:
@@ -101,9 +108,10 @@ def b85_add_import(self, *args) -> str:
 
 def same_string(node: Constant, transformer: NodeTransformer):
     """
-    Do nothing just return the string we got.
+    We are not gonna change the string itself but we have to call generic_visit otherwise names and
+    IDs won't get hit when we're in a JoinedStr or FormattedStr.
     """
-    return node
+    return transformer.generic_visit(node)
 
 
 def one_string(node: Constant, transformer: NodeTransformer) -> Any:

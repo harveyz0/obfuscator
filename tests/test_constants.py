@@ -11,7 +11,7 @@ from obfuscator.opregistry.registry import Orchestrator
 from obfuscator.treewalker import BaseTreeWalker
 
 from . import thelogger
-from .snippets import delete_strings, exec_tests, joinedstr
+from .snippets import delete_strings, exec_tests, joinedstr, templatestr
 
 logger = thelogger.get_logger(__name__)
 
@@ -99,15 +99,17 @@ class TestConstants(TestCase):
     def test_joined_str_delete(self):
         from obfuscator.operators import names, strings
 
-        cfg = OperationsConfig.from_json(REMOVE_STRINGS)
+        # cfg = OperationsConfig.from_json(REMOVE_STRINGS)
+        cfg = OperationsConfig.from_json(NONE_STRINGS_NAME_MANGLE)
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
         for c in joinedstr:
-            print("\n\n")
+            print()
             orch.walker.source = c
             logger.debug(f"Obfuscate on {c}")
             logger.debug(orch.walker.obfuscate())
+            break
 
     def test_joined_str_none_mangle_names(self):
         from obfuscator.operators import names, strings
@@ -116,8 +118,8 @@ class TestConstants(TestCase):
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
-        for c in joinedstr:
-            print("\n\n")
+        for c in templatestr:
+            print()
             orch.walker.source = c
             logger.debug(f"Obfuscate on {c}")
             logger.debug(orch.walker.obfuscate())

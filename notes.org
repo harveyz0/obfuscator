@@ -1,4 +1,9 @@
 * TODOZ
+** TODO Name idea
+- Bifurcator
+- BIFRACTUOUS
+- Surfactobot
+- Frubocastor
 ** TODO Insert logging module
 ** TODO Fix config loading so it'll resolve the strings to an enum
 *** Really we want it to fail if it doesn't match.
@@ -12,6 +17,8 @@ operator or something, idk
 ** BUG String quotes always end up as """
 It doesn't matter what the original strings quotes were when we go back and
 decompile it we always end up with multiline """ strings
+** BUG We never modify the ~format_spec~ on strings
+We would have to parse ~format_spec~ 
 * Last Time On...
 I got string deletion working. Which means the ~visit_~ injection is working.
 * NodeTransformer
