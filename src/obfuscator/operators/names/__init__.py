@@ -1,7 +1,8 @@
+import builtins
 import sys
-from ast import AST, ExceptHandler, NodeTransformer
-from dataclasses import Field, field
-from enum import Enum
+from ast import AST, ExceptHandler, Name, NodeTransformer
+from dataclasses import dataclass
+from enum import Enum, StrEnum
 from typing import Any
 
 from ...current_registry import register_operator
@@ -13,21 +14,37 @@ from .namemap import NameMap
 operator_name = __name__.replace(".", "_")
 
 
-class Operations(str, Enum):
+class Operations(StrEnum):
     NONE = "NONE"
     MANGLE = "MANGLE"
 
 
-def get_operations() -> Enum:
-    return Operations
+@dataclass
+class NameConfig:
+    mangle_builtins: bool
+    operation: Operations
+
+    def __post_init__(self):
+        if not isinstance(self.mangle_builtins, bool):
+            raise ConfigError("NameConfig.do_builtins should be a boolean")
+        try:
+            self.operation = Operations(self.operation)
+        except ValueError as e:
+            raise ConfigError(*e.args)
 
 
-def validate_operation(operation: str) -> Operations:
-    return super_validate_operation(operation, Operations)
+def get_operations():
+    return NameConfig
 
 
-def get_default_operation() -> Operations:
-    return Operations.NONE
+def validate_operation(operation):
+    if isinstance(operation, NameConfig):
+        return operation
+    return get_operations()(**operation)
+
+
+def get_default_operation() -> NameConfig:
+    return NameConfig(False, Operations.NONE)
 
 
 @register_operator(operator_name)
@@ -35,16 +52,18 @@ def get_operator_module():
     return sys.modules[__name__]
 
 
-def register_with_treewalker(walker: BaseTreeWalker, op: Operations):
+def register_with_treewalker(walker: BaseTreeWalker, op: NameConfig):
     n = NameOperator(op)
     n.set_visitors(walker, op)
 
 
 class NameOperator(BaseOperator):
-    def __init__(self, operation: Operations) -> None:
+    def __init__(self, operation: NameConfig) -> None:
         super().__init__()
         self.__op = operation
         self.__namemap = NameMap()
+        if self.__op.mangle_builtins:
+            self.__namemap.add_builtins(obfuscate=True)
 
     @staticmethod
     def visitors_requested() -> tuple[str]:
@@ -52,7 +71,7 @@ class NameOperator(BaseOperator):
 
     def set_visitors(self, treewalker: BaseTreeWalker, operation: Operations):
         callee = no_name_change
-        match self.__op:
+        match self.__op.operation:
             # case Operations.NONE:
             case Operations.MANGLE:
                 callee = self.mangle_name
@@ -60,13 +79,12 @@ class NameOperator(BaseOperator):
         for v in self.visitors_requested():
             treewalker.setattr(v, callee)
 
-    def mangle_name(self, node: AST, transformer: NodeTransformer) -> Any:
-        print("Inside the instance")
+    def mangle_name(self, node: NameAst, transformer: NodeTransformer) -> Any:
+        node.id = self.__namemap.get_or_add_name(node.id, False).obfuscation
         return node
 
 
 def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
-    print("CHANINGINGINN NAMEEESSSS")
     return transformer.generic_visit(node)
 
 
@@ -79,12 +97,6 @@ def mangle_name(node: AST, transformer: NodeTransformer) -> Any:
         node.name = "wich"
     elif hasattr(node, "id"):
         node.id = "sand"
-    return node
-
-
-def mangle_name(node, attr_name="name"):
-    # TODO : change the name
-
     return node
 
 

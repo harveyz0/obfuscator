@@ -4,6 +4,8 @@ This will keep track of the names we see inside the source code. Holding a datab
 seen before and what the should be obfuscated too.
 """
 
+import builtins
+from dataclasses import dataclass
 from random import choice, choices, randint, seed
 from string import ascii_letters, digits
 
@@ -11,6 +13,29 @@ from string import ascii_letters, digits
 def generate_random_label(k=1) -> str:
     first = choice("_" + ascii_letters)
     return "".join([first] + choices("_" + ascii_letters + digits, k=k - 1))
+
+
+class SymbolTable:
+    def __init__(self, seed_a=None) -> None:
+        seed(a=seed_a)
+
+
+@dataclass
+class Identifier:
+    """
+    Dataclass with default name, obfuscation name, definition and namespace.
+
+    name(str): default variable name
+    obfuscation(str): variable name after obfuscation (a random name)
+    is_attribute(bool): if True obfuscate this name as attribute
+    namespace_name(str): the namespace (None or <class name> or
+    <class name>.<function name>)
+    """
+
+    name: str
+    obfuscation: str
+    is_attribute: bool = False
+    namespace_name: str = None
 
 
 class NameMap:

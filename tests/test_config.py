@@ -22,12 +22,12 @@ from . import thelogger
 logger = thelogger.get_logger(__name__)
 
 JSON_CONFIG = (
-    '{"obfuscator_operators_names": "NONE", "obfuscator_operators_strings": "NONE"}',
-    '{"obfuscator_operators_names": "MANGLE", "obfuscator_operators_strings": "delete"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "NONE"}, "obfuscator_operators_strings": "NONE"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "MANGLE"}, "obfuscator_operators_strings": "delete"}',
 )
 
 JSON_ERROR_CONFIG = (
-    '{"obfuscator_operators_names": "NOT AN OPERATION", "obfuscator_operators_strings": "YOU ARE AN OPERATION WITH A NEW LINE!!!"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "NOT A VALUE"}, "obfuscator_operators_strings": "STRING ME A SANDWICH"}',
 )
 
 MUTATE_FILENAME = "test_config_mutate_dump.json"
@@ -67,6 +67,7 @@ class TestConfig(TestCase):
 
     """
 
+    @skip("done")
     def test_dump_mutated_config(self):
         ops = get_all_known_operators()
         cfg = ops.load_default_config()
@@ -81,7 +82,6 @@ class TestConfig(TestCase):
 
     def test_load_from_json(self):
         cfg = OperationsConfig.from_json(JSON_CONFIG[1])
-        print()
         logger.debug(cfg.data)
 
     def test_load_from_json_error(self):

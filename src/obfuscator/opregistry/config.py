@@ -1,7 +1,14 @@
 from collections import UserDict
-from enum import Enum
-from json import dumps, loads
+from dataclasses import asdict, is_dataclass
+from json import JSONEncoder, dumps, loads
 from typing import Callable
+
+
+class _EnhancedJSONEncoder(JSONEncoder):
+    def default(self, o):
+        if is_dataclass(o):
+            return asdict(o)
+        return super().default(o)
 
 
 class ConfigError(Exception):
@@ -26,7 +33,7 @@ class OperationsConfig(UserDict):
         OperationsConfig.to_json just returns the call to `json.dumps`. It is expected that the
         operations values are serializable to JSON
         """
-        return dumps(self.data)
+        return dumps(self.data, cls=_EnhancedJSONEncoder)
 
     def dump(self, filename) -> str:
         d = self.to_json()

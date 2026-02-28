@@ -1,5 +1,16 @@
+import logging
 import sys
-from ast import Attribute, Call, Constant, Load, Name, NodeTransformer, match_case
+from ast import (
+    Attribute,
+    Call,
+    Constant,
+    JoinedStr,
+    Load,
+    Name,
+    NodeTransformer,
+    TemplateStr,
+    match_case,
+)
 from base64 import b85decode, b85encode
 from enum import Enum, StrEnum
 from typing import Any
@@ -7,9 +18,11 @@ from typing import Any
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
 from ...opregistry import validate_operation as super_validate_operation
-from ...treewalker import BaseTreeWalker
+from ...treewalker import BaseTreeWalker, visitsnames
 
 operator_name = __name__.replace(".", "_")
+
+logger = logging.getLogger(__name__)
 
 
 class Operations(StrEnum):
@@ -42,23 +55,44 @@ def register_with_treewalker(walker: BaseTreeWalker, op: Operations):
 
 
 def visitors_requested() -> tuple[str]:
-    return ("visit_String",)
+    return (
+        visitsnames.VISIT_STRING,
+        visitsnames.VISIT_JOINEDSTR,
+        visitsnames.VISIT_TEMPLATESTR,
+    )
 
 
 def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
-    callee = same_string
+    callee = {v: same_string for v in visitors_requested()}
+    callee[visitsnames.VISIT_TEMPLATESTR] = obfu_template_str
     match operations:
         case Operations.DELETE:
-            print("DELLTINGINIGN")
-            callee = delete_string
+            logger.debug(f"{__name__} operation is delete_string {operations}")
+            callee[visitsnames.VISIT_STRING] = delete_string
+            callee[visitsnames.VISIT_JOINEDSTR] = delete_joined_str
         case Operations.B85:
-            print("B85 SHIT")
-            callee = one_string
-        case Operations.NONE:
-            print("NOTHING")
-            callee = same_string
+            logger.debug(f"{__name__} operation is one_string {operations}")
+            callee[visitsnames.VISIT_STRING] = one_string
+        # case Operations.NONE:
+        #    logger.debug(f"{__name__} operation is same_string {operations}")
+        #    callee[visitsnames.VISIT_STRING] = same_string
     for v in visitors_requested():
-        treewalker.setattr(v, callee)
+        treewalker.setattr(v, callee=callee[v])
+
+
+def obfu_template_str(node: TemplateStr, transformer: BaseTreeWalker):
+    import pudb
+
+    # pudb.set_trace()
+    # print(node)
+    return node
+
+
+def delete_joined_str(node: JoinedStr, transformer: NodeTransformer):
+    import pudb
+
+    # pudb.set_trace()
+    return Constant("", kind=str)
 
 
 def b85_add_import(self, *args) -> str:
@@ -69,7 +103,7 @@ def same_string(node: Constant, transformer: NodeTransformer):
     """
     Do nothing just return the string we got.
     """
-    return transformer.generic_visit(node)
+    return node
 
 
 def one_string(node: Constant, transformer: NodeTransformer) -> Any:

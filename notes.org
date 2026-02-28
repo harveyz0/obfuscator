@@ -2,6 +2,16 @@
 ** TODO Insert logging module
 ** TODO Fix config loading so it'll resolve the strings to an enum
 *** Really we want it to fail if it doesn't match.
+** TODO BUG Key error on unknown operator
+A key error will be thrown if a JSON config is loaded and injected into the
+registry but the registry does not have a specific operator. I'm going to avoid
+this for now by just loading all the operators.
+** TODO Make generic function that does nothing on the node so
+I think the walker should have a function that just calls ~generic_visit~ for the
+operator or something, idk
+** BUG String quotes always end up as """
+It doesn't matter what the original strings quotes were when we go back and
+decompile it we always end up with multiline """ strings
 * Last Time On...
 I got string deletion working. Which means the ~visit_~ injection is working.
 * NodeTransformer
@@ -28,7 +38,8 @@ those I just want to define them so we call ~mangle_name~ on everything. I think
       return visits
 
   def make_function(name):
-      return f"    def {name}(self, node: AST):\n        return super().generic_visit(node)\n"
+      return f"{name.upper()} = '{name}'"
+      #return f"    def {name}(self, node: AST):\n        return super().generic_visit(node)\n"
 
   print(*[make_function(n) for n in get_all_visits()], sep='\n')
 

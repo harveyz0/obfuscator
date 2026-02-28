@@ -365,3 +365,84 @@ eval_tests = [
     "t'{a!r:.2f}'",
     "t'foo({a})'",
 ]
+
+joinedstr = [
+    # JoinedStr and FormattedValue
+    "f'{a}'",
+    "f'{a:.2f}'",
+    "f'{a!r}'",
+    "f'foo({a})'",
+  # TemplateStr and Interpolation
+  "t'{a}'",
+  "t'{a:.2f}'",
+  "t'{a!r}'",
+  "t'{a!r:.2f}'",
+  "t'foo({a})'",
+]
+delete_strings = [
+    # Module docstring
+    ["'module docstring'", '""""""'],
+    # FunctionDef with docstring
+    ["def f(): 'function docstring'", 'def f():\n    """"""'],
+    # FunctionDef with all kind of args and docstring
+    [
+        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+        'def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs):\n    """"""',
+    ],
+    # ClassDef with docstring
+    ["class C: 'docstring for class C'", 'class C:\n    """"""'],
+    ["raise Exception('string') from None", "raise Exception('') from None"],
+]
+
+NAMES = [
+    # Name
+    "v",
+]
+
+test_func = [
+    """
+def toeplitz_multiplication(u, c, r=None):
+    n = len(u)
+    if r is None:
+        r = c
+    u1 = zeros((2*n))
+    u1[0:n] = u
+
+    c = np.concatenate((c, [0], r[-1:0:-1]))
+
+    y1 = circulant_multiplication(u1, c)
+
+    return y1[0:n]
+""",
+    '''
+def factorial(n: int) -> int:
+    """
+    Calculates the factorial of a non-negative integer.
+
+    The factorial of a number n is the product of all positive integers less than
+    or equal to n. It is represented by the symbol n!.
+    For example, 5! = 5 * 4 * 3 * 2 * 1 = 120.
+
+    Args:
+        n: A non-negative integer.
+
+    Returns:
+        The factorial of n.
+
+    Raises:
+        ValueError: If n is a negative number.
+        TypeError: If n is not an integer.
+    """
+    if not isinstance(n, int):
+        raise TypeError('Factorial is only defined for integers.')
+    if n < 0:
+        raise ValueError('Factorial is not defined for negative numbers.')
+    if n == 0:
+        return 1
+    result = 1
+    for i in range(1, n + 1):
+        result *= i
+    return result
+
+''',
+]
