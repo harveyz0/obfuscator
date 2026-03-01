@@ -11,7 +11,15 @@ from obfuscator.opregistry.registry import Orchestrator
 from obfuscator.treewalker import BaseTreeWalker
 
 from . import thelogger
-from .snippets import delete_strings, exec_tests, joinedstr, templatestr
+from .snippets import (
+    NONE_STRINGS,
+    NONE_STRINGS_NAME_MANGLE,
+    REMOVE_STRINGS,
+    delete_strings,
+    exec_tests,
+    joinedstr,
+    templatestr,
+)
 
 logger = thelogger.get_logger(__name__)
 
@@ -22,10 +30,6 @@ FLOAT_CONSTANT = "0.24"
 
 
 CONSTANTS = (BSTR_CONSTANT, STR_CONSTANT, INT_CONSTANT, FLOAT_CONSTANT)
-
-REMOVE_STRINGS = '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "NONE"}, "obfuscator_operators_strings": "delete"}'
-NONE_STRINGS = '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "NONE"}, "obfuscator_operators_strings": "NONE"}'
-NONE_STRINGS_NAME_MANGLE = '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "MANGLE"}, "obfuscator_operators_strings": "NONE"}'
 
 
 class TestConstants(TestCase):
