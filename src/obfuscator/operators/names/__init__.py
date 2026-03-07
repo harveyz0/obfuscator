@@ -1,6 +1,6 @@
 import builtins
 import sys
-from ast import AST, ExceptHandler, Name, NodeTransformer
+from ast import AST, ExceptHandler, FunctionDef, Name, NodeTransformer, arg
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any, Optional, Union
@@ -68,21 +68,32 @@ class NameOperator(BaseOperator):
 
     @staticmethod
     def visitors_requested() -> tuple[str]:
-        return (visitsnames.VISIT_NAME,)
+        return (visitsnames.VISIT_NAME, visitsnames.VISIT_ARG, visitsnames.VISIT_FUNCTIONDEF)
 
     def set_visitors(self, treewalker: BaseTreeWalker, operation: Operations):
-        callee = no_name_change
+        visitors = self.visitors_requested()
+        callees = dict(zip(visitors, [no_name_change] * len(visitors)))
         match self.__op.operation:
             # case Operations.NONE:
             case Operations.MANGLE:
-                callee = self.mangle_name
+                callees[visitsnames.VISIT_NAME] = self.mangle_name
+                callees[visitsnames.VISIT_ARG] = self.mangle_arg
+                callees[visitsnames.VISIT_FUNCTIONDEF] = self.mangle_functiondef
 
         for v in self.visitors_requested():
-            treewalker.setattr(v, callee)
+            treewalker.setattr(v, callees[v])
 
     def mangle_name(self, node: NameAst, transformer: NodeTransformer) -> Any:
         node.id = self.__namemap.get_or_add_name(node.id, False).obfuscation
         return node
+
+    def mangle_arg(self, node: arg, transformer: NodeTransformer) -> Any:
+        node.arg = self.__namemap.get_or_add_name(node.arg, False).obfuscation
+        return node
+
+    def mangle_functiondef(self, node: FunctionDef, transformer: NodeTransformer) -> Any:
+        node.name = self.__namemap.get_or_add_name(node.name, False).obfuscation
+        return transformer.generic_visit(node)
 
 
 def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
