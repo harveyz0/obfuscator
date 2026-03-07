@@ -1,5 +1,43 @@
 # I took this code from Pythons source code, ~Lib/test/test_ast/snippets.py~
 
+from json import dumps, loads
+
+# {{{ JSON Configs
+
+TEST_SEED = 123
+
+REMOVE_STRINGS = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "NONE",
+            "seed": TEST_SEED,
+        },
+        "obfuscator_operators_strings": "delete",
+    }
+)
+NONE_STRINGS = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "NONE",
+            "seed": TEST_SEED,
+        },
+        "obfuscator_operators_strings": "NONE",
+    }
+)
+NONE_STRINGS_NAME_MANGLE = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "MANGLE",
+            "seed": TEST_SEED,
+        },
+        "obfuscator_operators_strings": "NONE",
+    }
+)
+# }}}
+
 # These tests are compiled through "exec"
 # There should be at least one test per statement
 exec_tests = [

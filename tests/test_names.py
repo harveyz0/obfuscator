@@ -5,8 +5,11 @@ from obfuscator.opregistry import *
 from obfuscator.opregistry.registry import Orchestrator
 
 from .snippets import NAMES, test_func
+from . import thelogger
 
-NAME_MANGLE = '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "MANGLE"}, "obfuscator_operators_strings": "delete"}'
+NAME_MANGLE = '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "MANGLE"}, "obfuscator_operators_strings": "delete"}'
+
+logger = thelogger.get_logger(__name__)
 
 
 class TestNames(TestCase):
@@ -19,4 +22,5 @@ class TestNames(TestCase):
         orch.register_with_treewalker()
         for c in test_func:
             orch.walker.source = c
-            print("OBFUUUU\n", orch.walker.obfuscate())
+            print(orch.walker.obfuscate())
+            print(c)

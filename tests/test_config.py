@@ -22,15 +22,16 @@ from . import thelogger
 logger = thelogger.get_logger(__name__)
 
 JSON_CONFIG = (
-    '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "NONE"}, "obfuscator_operators_strings": "NONE"}',
-    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "MANGLE"}, "obfuscator_operators_strings": "delete"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": false, "operation": "NONE", "seed": null}, "obfuscator_operators_strings": "NONE"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "MANGLE", "seed": null}, "obfuscator_operators_strings": "delete"}',
 )
 
 JSON_ERROR_CONFIG = (
-    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "NOT A VALUE"}, "obfuscator_operators_strings": "STRING ME A SANDWICH"}',
+    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "NOT A VALUE", "seed": 123}, "obfuscator_operators_strings": "STRING ME A SANDWICH"}',
 )
 
 MUTATE_FILENAME = "test_config_mutate_dump.json"
+DEFAULT_FILENAME = "test_default_config.json"
 
 
 class TestConfig(TestCase):
@@ -44,30 +45,14 @@ class TestConfig(TestCase):
     #    for i in cfg:
     #        print(i)
 
-    """
-    @skip("shit now")
-    def test_dump_config(self):
+    def test_dump_default_json(self):
+        from obfuscator.operators import names, strings
+
         cfg = get_all_known_operators().load_default_config()
-        cfg = get_config(get_all_known_operators())
-        jsonstr = cfg.dump("test_config_dump.json")
-        self.assertEqual(JSON_CONFIG[0], jsonstr)
+        logger.debug(f"{cfg.to_json()}")
+        cfg.dump(DEFAULT_FILENAME)
 
-    # @skip("Don't care right now")
-    def test_changed_config(self):
-        ops = get_all_known_operators()
-        cfg = ops.load_default_config()
-        for k, m in ops.items():
-            cur = cfg[k]
-            for o in m().Operations:
-                if o != cur:
-                    cfg[k] = o
-                    break
-        ops.operations = cfg
-        self.mutatorConfig = cfg
-
-    """
-
-    @skip("done")
+    @skip("done")  # I don't think this works anymore
     def test_dump_mutated_config(self):
         ops = get_all_known_operators()
         cfg = ops.load_default_config()

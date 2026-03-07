@@ -3,7 +3,7 @@ import sys
 from ast import AST, ExceptHandler, Name, NodeTransformer
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from typing import Any
+from typing import Any, Optional, Union
 
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
@@ -19,11 +19,11 @@ class Operations(StrEnum):
     MANGLE = "MANGLE"
 
 
-# TODO : Add a seed to this thing
 @dataclass
 class NameConfig:
     mangle_builtins: bool
     operation: Operations
+    seed: Optional[Union[str, bytes, bytearray, int, float]] = None
 
     def __post_init__(self):
         if not isinstance(self.mangle_builtins, bool):
@@ -54,17 +54,17 @@ def get_operator_module():
 
 
 def register_with_treewalker(walker: BaseTreeWalker, op: NameConfig):
-    n = NameOperator(op)
+    n = NameOperator(op, op.seed)
     n.set_visitors(walker, op)
 
 
 class NameOperator(BaseOperator):
-    def __init__(self, operation: NameConfig) -> None:
+    def __init__(self, operation: NameConfig, seed_a=None) -> None:
         super().__init__()
         self.__op = operation
-        self.__namemap = NameMap()
-        if self.__op.mangle_builtins:
-            self.__namemap.add_builtins(obfuscate=True)
+        self.__namemap = NameMap(seed_a=seed_a)
+        self.__namemap.add_builtins(obfuscate=self.__op.mangle_builtins)
+
 
     @staticmethod
     def visitors_requested() -> tuple[str]:
