@@ -438,8 +438,46 @@ delete_strings = [
 ]
 
 NAMES = [
+    # This should be the data for the name mangler
+    # in the form of [unmodified, expected_managled]
     # Name
-    "v",
+    ["v", "cpVp"],
+    # FunctionDef
+    ["def f(): pass", "def bwIu():\n    pass"],
+    # FunctionDef with docstring
+    ["def f(): 'function docstring'", 'def bwIu():\n    """function docstring"""'],
+    # FunctionDef with arg
+    ["def f(a): pass", "def bwIu(cjuu):\n    pass"],
+    # FunctionDef with arg and default value
+    ["def f(a=0): pass", "def bwIu(cjuu=0):\n    pass"],
+    # FunctionDef with varargs
+    ["def f(*args): pass", "def bwIu(*oj4V):\n    pass"],
+    # FunctionDef with varargs as TypeVarTuple
+    ["def f(*args: *Ts): pass", "def bwIu(*oj4V: *Ts):\n    pass"],
+    # FunctionDef with varargs as unpacked Tuple
+    [
+        "def f(*args: *tuple[int, ...]): pass",
+        "def bwIu(*oj4V: *tuple[int, ...]):\n    pass",
+    ],
+    # FunctionDef with varargs as unpacked Tuple *and* TypeVarTuple
+    [
+        "def f(*args: *tuple[int, *Ts]): pass",
+        "def bwIu(*oj4V: *tuple[int, *Ts]):\n    pass",
+    ],
+    # FunctionDef with kwargs
+    ["def f(**kwargs): pass", "def bwIu(**Lw_T):\n    pass"],
+    # FunctionDef with all kind of args and docstring
+    [
+        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+        'def bwIu(cjuu, f4eh=1, X4rA=None, DpZV=[], uFDY={}, *oj4V, bwIu=42, **Lw_T):\n    """doc for f()"""',
+    ],
+    # FunctionDef with type annotation on return involving unpacking
+    ["def f() -> tuple[*Ts]: pass", "def bwIu() -> tuple[*NGXs,]:\n    pass"],
+    ["def f() -> tuple[int, *Ts]: pass", "def bwIu() -> tuple[int, *NGXs]:\n    pass"],
+    [
+        "def f() -> tuple[int, *tuple[int, ...]]: pass",
+        "def bwIu() -> tuple[int, *tuple[int, ...]]:\n    pass",
+    ],
 ]
 
 test_func = [
