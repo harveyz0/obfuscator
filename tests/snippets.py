@@ -2,15 +2,18 @@
 
 from json import dumps, loads
 
-# region JSON Configs
-
-TEST_SEED = 123
+# {{{ JSON Configs
+# BUG : I think my thinking of this is flawed. It doesn't look like it will always return the same string when
+# when it receives the same string. I think my brain wants a hash function for randomness in tests not
+# a randomness that is linearly consistent.
+TEST_SEED = 'sha1'
 
 REMOVE_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "NONE",
+    "randomizer": "DETERMINISTIC",
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "delete",
@@ -21,6 +24,7 @@ NONE_STRINGS = dumps(
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "NONE",
+    "randomizer": "DETERMINISTIC",
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "NONE",
@@ -31,12 +35,13 @@ NONE_STRINGS_NAME_MANGLE = dumps(
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "NONE",
     }
 )
-# endregion
+# }}}
 
 # These tests are compiled through "exec"
 # There should be at least one test per statement
@@ -438,8 +443,55 @@ delete_strings = [
 ]
 
 NAMES = [
+    # This should be the data for the name mangler
+    # in the form of [unmodified, expected_managled]
     # Name
-    "v",
+    ["v", "cpVp"],
+    # FunctionDef
+    ["def f(): pass", "def bwIu():\n    pass"],
+    # FunctionDef with docstring
+    ["def f(): 'function docstring'", 'def bwIu():\n    """function docstring"""'],
+    # FunctionDef with arg
+    ["def f(a): pass", "def bwIu(cjuu):\n    pass"],
+    # FunctionDef with arg and default value
+    ["def f(a=0): pass", "def bwIu(cjuu=0):\n    pass"],
+    # FunctionDef with varargs
+    ["def f(*args): pass", "def bwIu(*oj4V):\n    pass"],
+    # FunctionDef with varargs as TypeVarTuple
+    ["def f(*args: *Ts): pass", "def bwIu(*oj4V: *Ts):\n    pass"],
+    # FunctionDef with varargs as unpacked Tuple
+    [
+        "def f(*args: *tuple[int, ...]): pass",
+        "def bwIu(*oj4V: *tuple[int, ...]):\n    pass",
+    ],
+    # FunctionDef with varargs as unpacked Tuple *and* TypeVarTuple
+    [
+        "def f(*args: *tuple[int, *Ts]): pass",
+        "def bwIu(*oj4V: *tuple[int, *Ts]):\n    pass",
+    ],
+    # FunctionDef with kwargs
+    ["def f(**kwargs): pass", "def bwIu(**Lw_T):\n    pass"],
+    # FunctionDef with all kind of args and docstring
+    [
+        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+        'def bwIu(cjuu, f4eh=1, X4rA=None, DpZV=[], uFDY={}, *oj4V, bwIu=42, **Lw_T):\n    """doc for f()"""',
+    ],
+    # FunctionDef with type annotation on return involving unpacking
+    ["def f() -> tuple[*Ts]: pass", "def bwIu() -> tuple[*NGXs,]:\n    pass"],
+    ["def f() -> tuple[int, *Ts]: pass", "def bwIu() -> tuple[int, *NGXs]:\n    pass"],
+    [
+        "def f() -> tuple[int, *tuple[int, ...]]: pass",
+        "def bwIu() -> tuple[int, *tuple[int, ...]]:\n    pass",
+    ],
+]
+
+ATTRIBUTES = [
+    # Attribute
+    "a.b.c",
+    # Attribute
+    "a.b",
+    # Decorator with attribute
+    "@a.b.c\ndef f(): pass",
 ]
 
 test_func = [
