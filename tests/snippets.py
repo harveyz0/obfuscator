@@ -3,14 +3,30 @@
 from json import dumps, loads
 
 # {{{ JSON Configs
+# BUG : I think my thinking of this is flawed. It doesn't look like it will always return the same string when
+# when it receives the same string. I think my brain wants a hash function for randomness in tests not
+# a randomness that is linearly consistent.
+TEST_SEED = 'sha1'
 
-TEST_SEED = 123
-
+DO_ALL = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "MANGLE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": True,
+            "seed": TEST_SEED,
+        },
+        "obfuscator_operators_strings": "delete",
+    }
+)
 REMOVE_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "NONE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": False,
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "delete",
@@ -21,6 +37,8 @@ NONE_STRINGS = dumps(
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "NONE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": False,
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "NONE",
@@ -31,6 +49,8 @@ NONE_STRINGS_NAME_MANGLE = dumps(
         "obfuscator_operators_names": {
             "mangle_builtins": False,
             "operation": "MANGLE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": True,
             "seed": TEST_SEED,
         },
         "obfuscator_operators_strings": "NONE",
@@ -478,6 +498,15 @@ NAMES = [
         "def f() -> tuple[int, *tuple[int, ...]]: pass",
         "def bwIu() -> tuple[int, *tuple[int, ...]]:\n    pass",
     ],
+]
+
+ATTRIBUTES = [
+    # Attribute
+    "a.b.c",
+    # Attribute
+    "a.b",
+    # Decorator with attribute
+    "@a.b.c\ndef f(): pass",
 ]
 
 test_func = [
