@@ -4,7 +4,7 @@ from obfuscator.current_registry import get_all_known_operators
 from obfuscator.opregistry import *
 from obfuscator.opregistry.registry import Orchestrator
 
-from .snippets import NAMES, test_func, NONE_STRINGS_NAME_MANGLE 
+from .snippets import NAMES, test_func, NONE_STRINGS_NAME_MANGLE
 from . import thelogger
 
 

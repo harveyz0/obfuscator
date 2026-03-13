@@ -18,6 +18,9 @@ from ast import (
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any, Optional, Union, Callable
+from dataclasses import dataclass
+from enum import Enum, StrEnum
+from typing import Any, Optional, Union
 
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
@@ -31,6 +34,18 @@ operator_name = __name__.replace(".", "_")
 class Operations(StrEnum):
     NONE = "NONE"
     MANGLE = "MANGLE"
+
+class RandomizerOptions(StrEnum):
+    RANDOM = "RANDOM"
+    DETERMINISTIC = "DETERMINISTIC"
+
+def get_randomizer(random_option: RandomizerOptions, seed_or_level: Any, length=4) -> Randomizer:
+    match random_option:
+        case RandomizerOptions.RANDOM:
+            return PyRandom(length=length, seed=seed_or_level)
+        case RandomizerOptions.DETERMINISTIC:
+            return Deterministic(length=length, level=seed_or_level)
+    raise ValueError(f'Do not know what [{random_option}] is')
 
 
 class RandomizerOptions(StrEnum):
@@ -164,27 +179,35 @@ class NameOperator(BaseOperator):
         #return p
 
 
+    def no_attribute_changes(self, node: Attribute, transformer: NodeTransformer) -> Any:
+        self.__namemap.process_attribute(node)
+        import pudb ; pudb.set_trace()
+        u = unparse(node)
+        obfu = self.__namemap.get_name(u)
+        p = parse(obfu.obfuscation).body[0].value
+        return p
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    def flatten_attribute(self, node: Attribute, transformer: NodeTransformer):
+        done = False
+        cur = node
+        name = f'{cur.attr}'
+        cur = node.value
+        #import pudb ; pudb.set_trace()
+        while not done:
+            if isinstance(cur, Name):
+                name = cur.id + '.' + name
+                done = True
+                break
+            name = cur.attr + '.' + name
+            cur = cur.value
+            #if isinstance(cur.value, Attribute):
+            #    name.append(cur.attr)
+            #    cur = transformer.generic_visit(cur.value)
+            #elif isinstance(cur.value, Name):
+            #    name.append(cur.value.id)
+            #    done = True
+        print(name)
+        return name
 
 def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
     return transformer.generic_visit(node)
