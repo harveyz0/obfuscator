@@ -13,9 +13,9 @@ from string import ascii_letters, digits
 from ast import Attribute, Name, Call
 
 
-def generate_random_label(k=1) -> str:
-    first = choice("_" + ascii_letters)
-    return "".join([first] + choices("_" + ascii_letters + digits, k=k - 1))
+#def generate_random_label(k=1) -> str:
+#    first = choice("_" + ascii_letters)
+#    return "".join([first] + choices("_" + ascii_letters + digits, k=k - 1))
 
 
 class Randomizer:
@@ -43,9 +43,6 @@ class PyRandom(Randomizer):
         return self.get_string()
 
 class Deterministic(Randomizer):
-    """
-    This is not Deterministic
-    """
     def __init__(self, length=1, level='sha1'):
         super().__init__(length=length)
         self.hashfunc = getattr(hashlib, level)
@@ -99,6 +96,7 @@ class NameMap:
         self.obfu_to_name = {}
         self.current_namespace = None
         self.names_size = length
+        self.randomizer = randomizer
 
     def __getitem__(self, key):
         return self.name_to_obfu.__getitem__(key)
@@ -139,10 +137,11 @@ class NameMap:
             self.current_namespace = name
         return namespace
 
-    def generate_random_label(self) -> str:
+    def generate_random_label(self, old_name) -> str:
+        # BUG If the randomizer is Deterministic then there is a chance this will produce an infinite loop
         name = None
         while name is None or name in self.obfu_to_name.keys():
-            name = generate_random_label(self.names_size)
+            name = self.randomizer.get_string(old_name)
         return name
 
     def get_random_name(
@@ -163,7 +162,7 @@ class NameMap:
 
         name = Identifier(
             first_name,
-            self.generate_random_label(),
+            self.generate_random_label(first_name),
             is_attribute,
             self.current_namespace,
         )
@@ -210,43 +209,43 @@ class NameMap:
         pass
 
 
-    def attribute_to_getattr(self, node: Attribute):
-        return Call(
-            func=Name(id=self.get_or_add_name('getattr').obfuscation, ctx=Load()),
-            args=[node.value, node.attr], keywords=[])
-
-    def process_attribute(self, node: Attribute):
-        # TODO : I could definitely merge the creation of attributes with the flattening
-        name = self.flatten_attribute(node)
-        base = self.get_or_add_name(name[0])
-        basename = base.name
-        obfuname = base.obfuscation
-        cnt = 1
-        while len(name) > cnt:
-            basename = basename + '.' + name[cnt]
-            if basename in self:
-                base = self.name_to_obfu[basename]
-                obfuname = obfuname + '.' + base.obfuscation
-            else:
-                base = Identifier(basename, self.generate_random_label(), True, self.current_namespace)
-                obfuname = obfuname + '.' + base.obfuscation
-                base.obfuscation = obfuname
-                self.add(base)
-            cnt += 1
-        return base.obfuscation
-
-
-    def flatten_attribute(self, node: Attribute) -> List[str]:
-        cur = node
-        name = [cur.attr]
-        cur = node.value
-        while True:
-            if isinstance(cur, Name):
-                name.append(cur.id)
-                break
-            name.append(cur.attr)
-            cur = cur.value
-        return name[::-1]
+#    def attribute_to_getattr(self, node: Attribute):
+#        return Call(
+#            func=Name(id=self.get_or_add_name('getattr').obfuscation, ctx=Load()),
+#            args=[node.value, node.attr], keywords=[])
+#
+#    def process_attribute(self, node: Attribute):
+#        # TODO : I could definitely merge the creation of attributes with the flattening
+#        name = self.flatten_attribute(node)
+#        base = self.get_or_add_name(name[0])
+#        basename = base.name
+#        obfuname = base.obfuscation
+#        cnt = 1
+#        while len(name) > cnt:
+#            basename = basename + '.' + name[cnt]
+#            if basename in self:
+#                base = self.name_to_obfu[basename]
+#                obfuname = obfuname + '.' + base.obfuscation
+#            else:
+#                base = Identifier(basename, self.generate_random_label(), True, self.current_namespace)
+#                obfuname = obfuname + '.' + base.obfuscation
+#                base.obfuscation = obfuname
+#                self.add(base)
+#            cnt += 1
+#        return base.obfuscation
+#
+#
+#    def flatten_attribute(self, node: Attribute) -> List[str]:
+#        cur = node
+#        name = [cur.attr]
+#        cur = node.value
+#        while True:
+#            if isinstance(cur, Name):
+#                name.append(cur.id)
+#                break
+#            name.append(cur.attr)
+#            cur = cur.value
+#        return name[::-1]
 
 
     @staticmethod

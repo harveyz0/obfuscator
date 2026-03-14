@@ -169,7 +169,6 @@ class NameOperator(BaseOperator):
         new_node = Call(
             func=Name(id=self.__namemap.get_or_add_name('getattr').obfuscation, ctx=Load()),
             args=[obj.value, Constant(value=node.attr, kind=None)], keywords=[])
-        print(dump(new_node))
         return new_node
 
         #self.__namemap.process_attribute(node)
@@ -179,35 +178,35 @@ class NameOperator(BaseOperator):
         #return p
 
 
-    def no_attribute_changes(self, node: Attribute, transformer: NodeTransformer) -> Any:
-        self.__namemap.process_attribute(node)
-        import pudb ; pudb.set_trace()
-        u = unparse(node)
-        obfu = self.__namemap.get_name(u)
-        p = parse(obfu.obfuscation).body[0].value
-        return p
-
-    def flatten_attribute(self, node: Attribute, transformer: NodeTransformer):
-        done = False
-        cur = node
-        name = f'{cur.attr}'
-        cur = node.value
-        #import pudb ; pudb.set_trace()
-        while not done:
-            if isinstance(cur, Name):
-                name = cur.id + '.' + name
-                done = True
-                break
-            name = cur.attr + '.' + name
-            cur = cur.value
-            #if isinstance(cur.value, Attribute):
-            #    name.append(cur.attr)
-            #    cur = transformer.generic_visit(cur.value)
-            #elif isinstance(cur.value, Name):
-            #    name.append(cur.value.id)
-            #    done = True
-        print(name)
-        return name
+#    def no_attribute_changes(self, node: Attribute, transformer: NodeTransformer) -> Any:
+#        self.__namemap.process_attribute(node)
+#        import pudb ; pudb.set_trace()
+#        u = unparse(node)
+#        obfu = self.__namemap.get_name(u)
+#        p = parse(obfu.obfuscation).body[0].value
+#        return p
+#
+#    def flatten_attribute(self, node: Attribute, transformer: NodeTransformer):
+#        done = False
+#        cur = node
+#        name = f'{cur.attr}'
+#        cur = node.value
+#        #import pudb ; pudb.set_trace()
+#        while not done:
+#            if isinstance(cur, Name):
+#                name = cur.id + '.' + name
+#                done = True
+#                break
+#            name = cur.attr + '.' + name
+#            cur = cur.value
+#            #if isinstance(cur.value, Attribute):
+#            #    name.append(cur.attr)
+#            #    cur = transformer.generic_visit(cur.value)
+#            #elif isinstance(cur.value, Name):
+#            #    name.append(cur.value.id)
+#            #    done = True
+#        print(name)
+#        return name
 
 def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
     return transformer.generic_visit(node)

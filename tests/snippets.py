@@ -461,43 +461,31 @@ NAMES = [
     # This should be the data for the name mangler
     # in the form of [unmodified, expected_managled]
     # Name
-    ["v", "cpVp"],
+    ['v', 'Ty9i'],
     # FunctionDef
-    ["def f(): pass", "def bwIu():\n    pass"],
+    ['def f(): pass', 'def eHNT():\n    pass'],
     # FunctionDef with docstring
-    ["def f(): 'function docstring'", 'def bwIu():\n    """function docstring"""'],
+    ["def f(): 'function docstring'", 'def eHNT():\n    """function docstring"""'],
     # FunctionDef with arg
-    ["def f(a): pass", "def bwIu(cjuu):\n    pass"],
+    ['def f(a): pass', 'def eHNT(jzdc):\n    pass'],
     # FunctionDef with arg and default value
-    ["def f(a=0): pass", "def bwIu(cjuu=0):\n    pass"],
+    ['def f(a=0): pass', 'def eHNT(jzdc=0):\n    pass'],
     # FunctionDef with varargs
-    ["def f(*args): pass", "def bwIu(*oj4V):\n    pass"],
+    ['def f(*args): pass', 'def eHNT(*qIxc):\n    pass'],
     # FunctionDef with varargs as TypeVarTuple
-    ["def f(*args: *Ts): pass", "def bwIu(*oj4V: *Ts):\n    pass"],
+    ['def f(*args: *Ts): pass', 'def eHNT(*qIxc: *Ts):\n    pass'],
     # FunctionDef with varargs as unpacked Tuple
-    [
-        "def f(*args: *tuple[int, ...]): pass",
-        "def bwIu(*oj4V: *tuple[int, ...]):\n    pass",
-    ],
+    ['def f(*args: *tuple[int, ...]): pass', 'def eHNT(*qIxc: *tuple[int, ...]):\n    pass'],
     # FunctionDef with varargs as unpacked Tuple *and* TypeVarTuple
-    [
-        "def f(*args: *tuple[int, *Ts]): pass",
-        "def bwIu(*oj4V: *tuple[int, *Ts]):\n    pass",
-    ],
+    ['def f(*args: *tuple[int, *Ts]): pass', 'def eHNT(*qIxc: *tuple[int, *Ts]):\n    pass'],
     # FunctionDef with kwargs
-    ["def f(**kwargs): pass", "def bwIu(**Lw_T):\n    pass"],
+    ['def f(**kwargs): pass', 'def eHNT(**B2fa):\n    pass'],
     # FunctionDef with all kind of args and docstring
-    [
-        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
-        'def bwIu(cjuu, f4eh=1, X4rA=None, DpZV=[], uFDY={}, *oj4V, bwIu=42, **Lw_T):\n    """doc for f()"""',
-    ],
+    ["def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'", 'def eHNT(jzdc, Fg_i=1, Z9rn=None, Csk6=[], tTpl={}, *qIxc, eHNT=42, **B2fa):\n    """doc for f()"""'],
     # FunctionDef with type annotation on return involving unpacking
-    ["def f() -> tuple[*Ts]: pass", "def bwIu() -> tuple[*NGXs,]:\n    pass"],
-    ["def f() -> tuple[int, *Ts]: pass", "def bwIu() -> tuple[int, *NGXs]:\n    pass"],
-    [
-        "def f() -> tuple[int, *tuple[int, ...]]: pass",
-        "def bwIu() -> tuple[int, *tuple[int, ...]]:\n    pass",
-    ],
+    ['def f() -> tuple[*Ts]: pass', 'def eHNT() -> tuple[*Q6gh,]:\n    pass'],
+['def f() -> tuple[int, *Ts]: pass', 'def eHNT() -> tuple[int, *Q6gh]:\n    pass'],
+['def f() -> tuple[int, *tuple[int, ...]]: pass', 'def eHNT() -> tuple[int, *tuple[int, ...]]:\n    pass'],
 ]
 
 ATTRIBUTES = [
