@@ -83,7 +83,7 @@ class OperatorRegistry:
         if name in self.operators:
             raise ValueError(f"Operator of type {name} already exists")
         validate_operator(func())
-        logger.debug(f"Register operator {name} = {func}")
+        logger.debug(f"Register operator {name} = {func.__module__}.{func.__qualname__}")
         self.operators[name] = func
         self.register_operation(name, self.get_callable(name).get_default_operation())
 

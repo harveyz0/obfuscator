@@ -3,11 +3,20 @@
 from json import dumps, loads
 
 # {{{ JSON Configs
-# BUG : I think my thinking of this is flawed. It doesn't look like it will always return the same string when
-# when it receives the same string. I think my brain wants a hash function for randomness in tests not
-# a randomness that is linearly consistent.
-TEST_SEED = 'sha1'
-
+TEST_SEED = 123
+TEST_HASH = "sha1"
+DEFAULT = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "NONE",
+            "randomizer": "DETERMINISTIC",
+            "seed": TEST_HASH,
+            "mangle_attributes": True,
+        },
+        "obfuscator_operators_strings": "NONE",
+    }
+)
 DO_ALL = dumps(
     {
         "obfuscator_operators_names": {
@@ -15,7 +24,7 @@ DO_ALL = dumps(
             "operation": "MANGLE",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
-            "seed": TEST_SEED,
+            "seed": TEST_HASH,
         },
         "obfuscator_operators_strings": "delete",
     }
@@ -27,7 +36,7 @@ REMOVE_STRINGS = dumps(
             "operation": "NONE",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
-            "seed": TEST_SEED,
+            "seed": TEST_HASH,
         },
         "obfuscator_operators_strings": "delete",
     }
@@ -39,7 +48,7 @@ NONE_STRINGS = dumps(
             "operation": "NONE",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
-            "seed": TEST_SEED,
+            "seed": TEST_HASH,
         },
         "obfuscator_operators_strings": "NONE",
     }
@@ -51,7 +60,19 @@ NONE_STRINGS_NAME_MANGLE = dumps(
             "operation": "MANGLE",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
-            "seed": TEST_SEED,
+            "seed": TEST_HASH,
+        },
+        "obfuscator_operators_strings": "NONE",
+    }
+)
+NONE_STRINGS_NAME_MANGLE_DETERMINISTIC = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "MANGLE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": True,
+            "seed": TEST_HASH,
         },
         "obfuscator_operators_strings": "NONE",
     }
@@ -435,6 +456,15 @@ joinedstr = [
     "f'some fun {foo(a)}'",
 ]
 
+REMOVE_STRINGS_JOINED_STR = [
+    "f'{foo(a):}'",
+"f'{a}'",
+"f'{a:}'",
+"f'{a!r}'",
+"f'{a}'",
+"f'{foo(a)}'",
+]
+
 templatestr = [
     "t'{a:.2f}in template str{b}'",
     "t'{a:.2f}'",
@@ -442,6 +472,8 @@ templatestr = [
     "t'{a!r:.2f}'",
     "t'foo({a})'",
 ]
+
+REMOVE_STRINGS_TEMPLATE_STR = ["" * len(templatestr)]
 delete_strings = [
     # Module docstring
     ["'module docstring'", '""""""'],
@@ -461,31 +493,43 @@ NAMES = [
     # This should be the data for the name mangler
     # in the form of [unmodified, expected_managled]
     # Name
-    ['v', 'Ty9i'],
+    ["v", "Ty9i"],
     # FunctionDef
-    ['def f(): pass', 'def eHNT():\n    pass'],
+    ["def f(): pass", "def eHNT():\n    pass"],
     # FunctionDef with docstring
     ["def f(): 'function docstring'", 'def eHNT():\n    """function docstring"""'],
     # FunctionDef with arg
-    ['def f(a): pass', 'def eHNT(jzdc):\n    pass'],
+    ["def f(a): pass", "def eHNT(jzdc):\n    pass"],
     # FunctionDef with arg and default value
-    ['def f(a=0): pass', 'def eHNT(jzdc=0):\n    pass'],
+    ["def f(a=0): pass", "def eHNT(jzdc=0):\n    pass"],
     # FunctionDef with varargs
-    ['def f(*args): pass', 'def eHNT(*qIxc):\n    pass'],
+    ["def f(*args): pass", "def eHNT(*qIxc):\n    pass"],
     # FunctionDef with varargs as TypeVarTuple
-    ['def f(*args: *Ts): pass', 'def eHNT(*qIxc: *Ts):\n    pass'],
+    ["def f(*args: *Ts): pass", "def eHNT(*qIxc: *Ts):\n    pass"],
     # FunctionDef with varargs as unpacked Tuple
-    ['def f(*args: *tuple[int, ...]): pass', 'def eHNT(*qIxc: *tuple[int, ...]):\n    pass'],
+    [
+        "def f(*args: *tuple[int, ...]): pass",
+        "def eHNT(*qIxc: *tuple[int, ...]):\n    pass",
+    ],
     # FunctionDef with varargs as unpacked Tuple *and* TypeVarTuple
-    ['def f(*args: *tuple[int, *Ts]): pass', 'def eHNT(*qIxc: *tuple[int, *Ts]):\n    pass'],
+    [
+        "def f(*args: *tuple[int, *Ts]): pass",
+        "def eHNT(*qIxc: *tuple[int, *Ts]):\n    pass",
+    ],
     # FunctionDef with kwargs
-    ['def f(**kwargs): pass', 'def eHNT(**B2fa):\n    pass'],
+    ["def f(**kwargs): pass", "def eHNT(**B2fa):\n    pass"],
     # FunctionDef with all kind of args and docstring
-    ["def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'", 'def eHNT(jzdc, Fg_i=1, Z9rn=None, Csk6=[], tTpl={}, *qIxc, eHNT=42, **B2fa):\n    """doc for f()"""'],
+    [
+        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+        'def eHNT(jzdc, Fg_i=1, Z9rn=None, Csk6=[], tTpl={}, *qIxc, eHNT=42, **B2fa):\n    """doc for f()"""',
+    ],
     # FunctionDef with type annotation on return involving unpacking
-    ['def f() -> tuple[*Ts]: pass', 'def eHNT() -> tuple[*Q6gh,]:\n    pass'],
-['def f() -> tuple[int, *Ts]: pass', 'def eHNT() -> tuple[int, *Q6gh]:\n    pass'],
-['def f() -> tuple[int, *tuple[int, ...]]: pass', 'def eHNT() -> tuple[int, *tuple[int, ...]]:\n    pass'],
+    ["def f() -> tuple[*Ts]: pass", "def eHNT() -> tuple[*Q6gh,]:\n    pass"],
+    ["def f() -> tuple[int, *Ts]: pass", "def eHNT() -> tuple[int, *Q6gh]:\n    pass"],
+    [
+        "def f() -> tuple[int, *tuple[int, ...]]: pass",
+        "def eHNT() -> tuple[int, *tuple[int, ...]]:\n    pass",
+    ],
 ]
 
 ATTRIBUTES = [
@@ -495,6 +539,25 @@ ATTRIBUTES = [
     "a.b",
     # Decorator with attribute
     "@a.b.c\ndef f(): pass",
+]
+
+ATTRIBUTES_NOTHING = [
+    # Attribute
+    "a.b.c",
+    # Attribute
+    "a.b",
+    # Decorator with attribute
+    "@a.b.c\ndef f(): pass",
+]
+ATTRIBUTES_DETERMINISTIC_ANSWERS = [
+    "getattr(getattr(jzdc, 'b'), 'c')",
+    "getattr(jzdc, 'b')",
+    "@getattr(getattr(jzdc, 'b'), 'c')\ndef eHNT():\n    pass",
+]
+ATTRIBUTES_NOTHING_ANSWERS = [
+    "a.b.c",
+    "a.b",
+    "@a.b.c\ndef f():\n    pass",
 ]
 
 test_func = [

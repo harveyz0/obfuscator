@@ -70,7 +70,7 @@ class BaseTreeWalker(NodeTransformer):
                 def visit_Me(node: ast.AST, transformer: ast.NodeTransformer) -> AST:
                     pass
         """
-        logger.debug(f"setattr {name} to {callee}")
+        logger.debug(f"setattr {name} to {callee.__module__}.{callee.__qualname__}")
         if not callable(callee):
             raise ValueError(
                 f"Callee is expected to be a callable object but got {callee}"
@@ -127,8 +127,7 @@ class BaseTreeWalker(NodeTransformer):
 
     def __getattribute__(self, name: str, /):
         # We probably don't need this anymore.
-        # print(f"LOOKING FOR {name}")
-        logger.debug(f"getattr {name}")
+        #logger.debug(f"getattr {name}")
         return super().__getattribute__(name)
 
 

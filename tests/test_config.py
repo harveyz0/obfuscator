@@ -4,10 +4,12 @@ from pprint import pprint
 from unittest import TestCase, skip
 
 from obfuscator.current_registry import get_all_known_operators
+from json import dumps
 
 # from obfuscator import Obfuscator
 from obfuscator.operators import names, strings
 from obfuscator.opregistry import *
+from .snippets import DO_ALL
 
 from . import thelogger
 
@@ -26,8 +28,17 @@ JSON_CONFIG = (
     '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "MANGLE", "seed": null}, "obfuscator_operators_strings": "delete"}',
 )
 
-JSON_ERROR_CONFIG = (
-    '{"obfuscator_operators_names": {"mangle_builtins": true, "operation": "NOT A VALUE", "seed": 123}, "obfuscator_operators_strings": "STRING ME A SANDWICH"}',
+JSON_ERROR_CONFIG = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "NOT A VALUE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": True,
+            "seed": 888,
+        },
+        "obfuscator_operators_strings": "STRING ME A SANDWICH",
+    }
 )
 
 MUTATE_FILENAME = "test_config_mutate_dump.json"
@@ -45,6 +56,7 @@ class TestConfig(TestCase):
     #    for i in cfg:
     #        print(i)
 
+    @skip('I only use this to get a new config json')
     def test_dump_default_json(self):
         from obfuscator.operators import names, strings
 
@@ -52,26 +64,15 @@ class TestConfig(TestCase):
         logger.debug(f"{cfg.to_json()}")
         cfg.dump(DEFAULT_FILENAME)
 
-    @skip("done")  # I don't think this works anymore
-    def test_dump_mutated_config(self):
-        ops = get_all_known_operators()
-        cfg = ops.load_default_config()
-        for k, m in ops.items():
-            cur = cfg[k]
-            for o in m().Operations:
-                if o != cur:
-                    cfg[k] = o
-                    break
-        ops.operations = cfg
-        cfg.dump(MUTATE_FILENAME)
-
     def test_load_from_json(self):
-        cfg = OperationsConfig.from_json(JSON_CONFIG[1])
-        logger.debug(cfg.data)
+        try:
+            cfg = OperationsConfig.from_json(DO_ALL)
+        except Exception as e:
+            self.fail(msg=f'Got error when trying to parse JSON {e!r}')
 
     def test_load_from_json_error(self):
         ops = get_all_known_operators()
-        cfg = OperationsConfig.from_json(JSON_ERROR_CONFIG[0])
+        cfg = OperationsConfig.from_json(JSON_ERROR_CONFIG)
         with self.assertRaises(ConfigError) as ctx:
             ops.operations = cfg
         print()
