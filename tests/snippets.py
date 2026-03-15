@@ -41,6 +41,18 @@ REMOVE_STRINGS = dumps(
         "obfuscator_operators_strings": "delete",
     }
 )
+HEX_STRINGS = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "NONE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": False,
+            "seed": TEST_HASH,
+        },
+        "obfuscator_operators_strings": "HEX",
+    }
+)
 NONE_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
@@ -456,13 +468,13 @@ joinedstr = [
     "f'some fun {foo(a)}'",
 ]
 
-REMOVE_STRINGS_JOINED_STR = [
-    "f'{foo(a):}'",
-"f'{a}'",
-"f'{a:}'",
-"f'{a!r}'",
-"f'{a}'",
-"f'{foo(a)}'",
+REMOVE_STRINGS_JOINED_STR_ANSWERS = [
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
 ]
 
 templatestr = [
@@ -472,23 +484,89 @@ templatestr = [
     "t'{a!r:.2f}'",
     "t'foo({a})'",
 ]
+REMOVE_STRINGS_TEMPLATE_STR_ANSWERS = ['""""""' * len(templatestr)]
 
-REMOVE_STRINGS_TEMPLATE_STR = ["" * len(templatestr)]
-delete_strings = [
+
+string_test_data = [
     # Module docstring
-    ["'module docstring'", '""""""'],
+    "'module docstring'",
     # FunctionDef with docstring
-    ["def f(): 'function docstring'", 'def f():\n    """"""'],
+    "def f(): 'function docstring'",
     # FunctionDef with all kind of args and docstring
-    [
         "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
-        'def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs):\n    """"""',
-    ],
     # ClassDef with docstring
-    ["class C: 'docstring for class C'", 'class C:\n    """"""'],
-    ["raise Exception('string') from None", "raise Exception('') from None"],
+    "class C: 'docstring for class C'",
+    "raise Exception('string') from None",
+    "f'do this other foo {foo(a):.2f}'",
+    "f'{a}'",
+    "f'{a:.2f}'",
+    "f'{a!r}'",
+    "f'foo({a})'",
+    "f'some fun {foo(a)}'",
+    "t'{a:.2f}in template str{b}'",
+    "t'{a:.2f}'",
+    "t'{a!r}'",
+    "t'{a!r:.2f}'",
+    "t'foo({a})'",
 ]
+DELETE_STRINGS_ANSWERS = zip(string_test_data, [
+    # Module docstring
+    '""""""',
+    # FunctionDef with docstring
+    'def f():\n    """"""',
+    # FunctionDef with all kind of args and docstring
+        'def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs):\n    """"""',
+    # ClassDef with docstring
+    'class C:\n    """"""',
+    "raise Exception('') from None",
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+    '""""""',
+])
+# Hex Test Data {{{
 
+hex_test_data = [
+    # Module docstring
+    "'module docstring'",
+    # FunctionDef with docstring
+    "def f(): 'function docstring'",
+    # FunctionDef with all kind of args and docstring
+        "def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+    # ClassDef with docstring
+    "class C: 'docstring for class C'",
+    "raise Exception('string') from None",
+    "f'do this other foo {foo(a):.2f}'",
+    "f'{a}'",
+    "f'{a:.2f}'",
+    "f'{a!r}'",
+    "f'foo({a})'",
+    "f'some fun {foo(a)}'",
+    ]
+
+
+HEX_TEST_ANSWERS = zip(hex_test_data, [
+'f"{bytes.fromhex(\'6d6f64756c6520646f63737472696e67\').decode()}"',
+'def f():\n    f"{bytes.fromhex(\'66756e6374696f6e20646f63737472696e67\').decode()}"',
+'def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs):\n    f"{bytes.fromhex(\'646f6320666f7220662829\').decode()}"',
+'class C:\n    f"{bytes.fromhex(\'646f63737472696e6720666f7220636c6173732043\').decode()}"',
+'raise Exception(f"{bytes.fromhex(\'737472696e67\').decode()}") from None',
+'f"{bytes.fromhex(\'646f2074686973206f7468657220666f6f20\').decode()}" + f"{foo(a):{bytes.fromhex(\'2e3266\').decode()}}"',
+"f'{a}'",
+'f"{a:{bytes.fromhex(\'2e3266\').decode()}}"',
+"f'{a!r}'",
+'f"{bytes.fromhex(\'666f6f28\').decode()}" + f\'{a}\' + f"{bytes.fromhex(\'29\').decode()}"',
+'f"{bytes.fromhex(\'736f6d652066756e20\').decode()}" + f\'{foo(a)}\'',
+])
+
+# }}}
 NAMES = [
     # This should be the data for the name mangler
     # in the form of [unmodified, expected_managled]

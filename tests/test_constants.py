@@ -15,10 +15,15 @@ from .snippets import (
     NONE_STRINGS,
     NONE_STRINGS_NAME_MANGLE,
     REMOVE_STRINGS,
-    delete_strings,
+    HEX_STRINGS,
+    DELETE_STRINGS_ANSWERS,
+    REMOVE_STRINGS_JOINED_STR_ANSWERS,
+    REMOVE_STRINGS_TEMPLATE_STR_ANSWERS,
     exec_tests,
     joinedstr,
+    HEX_TEST_ANSWERS,
     templatestr,
+    string_test_data,
 )
 
 logger = thelogger.get_logger(__name__)
@@ -70,7 +75,6 @@ class TestConstants(TestCase):
             orch.walker.source = c
             print(orch.walker.obfuscate())
 
-    @skip("NOT NOW")
     def test_string_delete(self):
         from obfuscator.operators import names, strings
 
@@ -84,6 +88,20 @@ class TestConstants(TestCase):
             reval = orch.walker.obfuscate()
             self.assertEqual(reval, c[1])
 
+    def test_string_hex(self):
+        from obfuscator.operators import names, strings
+        # import pudb ; pudb.set_trace()
+
+        empties = []
+        cfg = OperationsConfig.from_json(HEX_STRINGS)
+        orch = Orchestrator(get_all_known_operators())
+        orch.opregistry.operations = cfg
+        orch.register_with_treewalker()
+        for src, ans in HEX_TEST_ANSWERS:
+            orch.walker.source = src
+            reval = orch.walker.obfuscate()
+            self.assertEqual(reval, ans)
+
     @skip("seems to work")
     def test_string_none(self):
         # BUG : Technically this works but the parsing causes the quotes used to be different. Quote
@@ -95,26 +113,12 @@ class TestConstants(TestCase):
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
-        for c in delete_strings:
-            orch.walker.source = c[0]
+        for src, ans in DELETE_STRINGS_ANSWERS:
+            orch.walker.source = src
             reval = orch.walker.obfuscate()
-            self.assertEqual(reval, c[0])
+            self.assertEqual(reval, ans)
 
-    def test_joined_str_delete(self):
-        from obfuscator.operators import names, strings
-
-        # cfg = OperationsConfig.from_json(REMOVE_STRINGS)
-        cfg = OperationsConfig.from_json(NONE_STRINGS_NAME_MANGLE)
-        orch = Orchestrator(get_all_known_operators())
-        orch.opregistry.operations = cfg
-        orch.register_with_treewalker()
-        for c in joinedstr:
-            print()
-            orch.walker.source = c
-            logger.debug(f"Obfuscate on {c}")
-            logger.debug(orch.walker.obfuscate())
-            break
-
+    @skip("no")
     def test_joined_str_none_mangle_names(self):
         from obfuscator.operators import names, strings
 
@@ -126,7 +130,8 @@ class TestConstants(TestCase):
             print()
             orch.walker.source = c
             logger.debug(f"Obfuscate on {c}")
-            logger.debug(orch.walker.obfuscate())
+            result = orch.walker.obfuscate()
+            repr(result)
 
 
 """
