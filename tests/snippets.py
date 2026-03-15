@@ -610,6 +610,38 @@ NAMES = [
     ],
 ]
 
+NAMES_TEST_DATA = ['v',
+'def f(): pass',
+"def f(): 'function docstring'",
+'def f(a): pass',
+'def f(a=0): pass',
+'def f(*args): pass',
+'def f(*args: *Ts): pass',
+'def f(*args: *tuple[int, ...]): pass',
+'def f(*args: *tuple[int, *Ts]): pass',
+'def f(**kwargs): pass',
+"def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs): 'doc for f()'",
+'def f() -> tuple[*Ts]: pass',
+'def f() -> tuple[int, *Ts]: pass',
+'def f() -> tuple[int, *tuple[int, ...]]: pass',
+]
+NAMES_ANSWERS = zip(NAMES_TEST_DATA, [
+'Ty9i',
+'def eHNT():\n    pass',
+'def eHNT():\n    """function docstring"""',
+'def eHNT(jzdc):\n    pass',
+'def eHNT(jzdc=0):\n    pass',
+'def eHNT(*qIxc):\n    pass',
+'def eHNT(*qIxc: *Ts):\n    pass',
+'def eHNT(*qIxc: *tuple[int, ...]):\n    pass',
+'def eHNT(*qIxc: *tuple[int, *Ts]):\n    pass',
+'def eHNT(**B2fa):\n    pass',
+'def eHNT(jzdc, Fg_i=1, Z9rn=None, Csk6=[], tTpl={}, *qIxc, eHNT=42, **B2fa):\n    """doc for f()"""',
+'def eHNT() -> tuple[*Q6gh,]:\n    pass',
+'def eHNT() -> tuple[int, *Q6gh]:\n    pass',
+'def eHNT() -> tuple[int, *tuple[int, ...]]:\n    pass',
+])
+
 ATTRIBUTES = [
     # Attribute
     "a.b.c",
@@ -627,6 +659,7 @@ ATTRIBUTES_NOTHING = [
     # Decorator with attribute
     "@a.b.c\ndef f(): pass",
 ]
+
 ATTRIBUTES_DETERMINISTIC_ANSWERS = [
     "getattr(getattr(jzdc, 'b'), 'c')",
     "getattr(jzdc, 'b')",

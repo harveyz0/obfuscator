@@ -69,15 +69,15 @@ def visitors_requested() -> tuple[str]:
 
 
 def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
+    # Default to Operations.NONE so we just return the same node we got
     callee = {v: same_string for v in visitors_requested()}
+    # BUG : We have to bomb out if we see a template string. As our obfuscations
+    # will become part of the template changing the resulting program.
+    callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_fail
     match operations:
         case Operations.DELETE:
             callee = {v: delete_str for v in visitors_requested()}
             logger.debug(f"{__name__} operation is delete_string {operations}")
-            # callee[visitsnames.VISIT_STRING] = delete_string
-            # callee[visitsnames.VISIT_JOINEDSTR] = delete_joined_str
-            # callee[visitsnames.VISIT_FORMATTEDVALUE] = delete_formated_str
-            # callee[visitsnames.VISIT_TEMPLATESTR] = obfu_template_str
         case Operations.B85:
             logger.debug(f"{__name__} operation is one_string {operations}")
             callee[visitsnames.VISIT_STRING] = one_string
@@ -85,23 +85,20 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
             callee[visitsnames.VISIT_STRING] = visit_String_hex
             callee[visitsnames.VISIT_JOINEDSTR] = visit_Joinedstr_hex
             callee[visitsnames.VISIT_FORMATTEDVALUE] = visit_FormattedValue_hex
-            callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_hex
-        # case Operations.NONE:
-        #    logger.debug(f"{__name__} operation is same_string {operations}")
-        #    callee[visitsnames.VISIT_STRING] = same_string
     for v in visitors_requested():
         treewalker.setattr(v, callee=callee[v])
 
 
-def visit_TemplateStr_hex(node: TemplateStr, transformer: NodeTransformer):
+def visit_TemplateStr_fail(node: TemplateStr, transformer: NodeTransformer):
     raise NotImplementedError("Can not turn template strings into hex encoded bytes")
 
 def visit_String_hex(node: Constant, transformer: NodeTransformer):
+    # TODO Should get the name of the fromhex from namemap as it may be obfuscated
     return JoinedStr(values=[FormattedValue(value=Call(
         func=Attribute(
             value=Call(
                 func=Attribute(
-                    value=Name(id="bytes", ctx=Load()), attr="fromhex", ctx=Load()
+                    value=transformer.generic_visit(Name(id="bytes", ctx=Load())), attr="fromhex", ctx=Load()
                 ),
                 args=[Constant(value=bytes(node.value.encode()).hex())],
             ),
@@ -117,7 +114,6 @@ def visit_FormattedValue_hex(node: FormattedValue, transformer: NodeTransformer)
     return transformer.generic_visit(node)
 
 def visit_Joinedstr_hex(node: Joinedstr, transformer: NodeTransformer):
-    # "JoinedStr(values=[Constant(value='do this other foo '), FormattedValue(value=Call(func=Name(id='foo', ctx=Load()), args=[Name(id='a', ctx=Load())]), conversion=-1, format_spec=JoinedStr(values=[Constant(value='.2f')]))])"
     def process_operand(n: AST):
         if isinstance(n, FormattedValue):
             return JoinedStr(values=[n])

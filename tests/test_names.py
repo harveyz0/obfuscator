@@ -4,7 +4,7 @@ from obfuscator.current_registry import get_all_known_operators
 from obfuscator.opregistry import *
 from obfuscator.opregistry.registry import Orchestrator
 
-from .snippets import NAMES, test_func, NONE_STRINGS_NAME_MANGLE
+from .snippets import NAMES_ANSWERS, test_func, NONE_STRINGS_NAME_MANGLE
 from . import thelogger
 
 
@@ -12,7 +12,7 @@ logger = thelogger.get_logger(__name__)
 
 
 class TestNames(TestCase):
-    @skip("poops")
+    @skip("MOVE")
     def test_name_mangle(self):
         from obfuscator.operators import names, strings
 
@@ -33,8 +33,7 @@ class TestNames(TestCase):
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
-        for c in NAMES:
-            orch.walker.source = c[0]
+        for src, ans in NAMES_ANSWERS:
+            orch.walker.source = src
             results = orch.walker.obfuscate()
-            #print('[', repr(c[0]), ', ', repr(results), '],', sep='')
-            self.assertEqual(c[1], results)
+            self.assertEqual(ans, results)
