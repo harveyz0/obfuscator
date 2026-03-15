@@ -17,6 +17,18 @@ DEFAULT = dumps(
         "obfuscator_operators_strings": "NONE",
     }
 )
+DO_ALL_HEX = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "MANGLE",
+            "randomizer": "DETERMINISTIC",
+            "mangle_attributes": True,
+            "seed": TEST_HASH,
+        },
+        "obfuscator_operators_strings": "HEX",
+    }
+)
 DO_ALL = dumps(
     {
         "obfuscator_operators_names": {
