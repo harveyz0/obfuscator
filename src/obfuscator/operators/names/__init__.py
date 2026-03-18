@@ -5,22 +5,19 @@ from ast import (
     Attribute,
     Call,
     Constant,
-    dump,
-    Load,
     ExceptHandler,
     FunctionDef,
+    Load,
     Name,
     NodeTransformer,
     arg,
+    dump,
     parse,
     unparse,
 )
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from typing import Any, Optional, Union, Callable
-from dataclasses import dataclass
-from enum import Enum, StrEnum
-from typing import Any, Optional, Union
+from typing import Any, Callable, Optional, Union
 
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
@@ -35,17 +32,21 @@ class Operations(StrEnum):
     NONE = "NONE"
     MANGLE = "MANGLE"
 
+
 class RandomizerOptions(StrEnum):
     RANDOM = "RANDOM"
     DETERMINISTIC = "DETERMINISTIC"
 
-def get_randomizer(random_option: RandomizerOptions, seed_or_level: Any, length=4) -> Randomizer:
+
+def get_randomizer(
+    random_option: RandomizerOptions, seed_or_level: Any, length=4
+) -> Randomizer:
     match random_option:
         case RandomizerOptions.RANDOM:
             return PyRandom(length=length, seed=seed_or_level)
         case RandomizerOptions.DETERMINISTIC:
             return Deterministic(length=length, level=seed_or_level)
-    raise ValueError(f'Do not know what [{random_option}] is')
+    raise ValueError(f"Do not know what [{random_option}] is")
 
 
 class RandomizerOptions(StrEnum):
@@ -111,7 +112,7 @@ class NameOperator(BaseOperator):
         super().__init__()
         self.__op = operation
         self.__namemap = NameMap(
-            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=4)
+            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=10)
         )
         self.__namemap.add_builtins(obfuscate=self.__op.mangle_builtins)
         self.__mangle_attributes = operation.mangle_attributes
@@ -163,19 +164,23 @@ class NameOperator(BaseOperator):
         self, node: Attribute, transformer: NodeTransformer
     ) -> Any:
         # "Module(body=[Expr(value=Attribute(value=Attribute(value=Name(id='a', ctx=Load()), attr='b', ctx=Load()), attr='c', ctx=Load()))])"
-        #new_node = transformer.generic_visit(node)
-        #import pudb ; pudb.set_trace()
+        # new_node = transformer.generic_visit(node)
+        # import pudb ; pudb.set_trace()
         obj = transformer.generic_visit(node)
         new_node = Call(
-            func=Name(id=self.__namemap.get_or_add_name('getattr').obfuscation, ctx=Load()),
-            args=[obj.value, Constant(value=node.attr, kind=None)], keywords=[])
+            func=Name(
+                id=self.__namemap.get_or_add_name("getattr").obfuscation, ctx=Load()
+            ),
+            args=[obj.value, Constant(value=node.attr, kind=None)],
+            keywords=[],
+        )
         return new_node
 
-        #self.__namemap.process_attribute(node)
-        #u = unparse(node)
-        #obfu = self.__namemap.get_name(u)
-        #p = parse(obfu.obfuscation).body[0].value
-        #return p
+        # self.__namemap.process_attribute(node)
+        # u = unparse(node)
+        # obfu = self.__namemap.get_name(u)
+        # p = parse(obfu.obfuscation).body[0].value
+        # return p
 
 
 #    def no_attribute_changes(self, node: Attribute, transformer: NodeTransformer) -> Any:
@@ -207,6 +212,7 @@ class NameOperator(BaseOperator):
 #            #    done = True
 #        print(name)
 #        return name
+
 
 def no_name_change(node: AST, transformer: NodeTransformer) -> Any:
     return transformer.generic_visit(node)

@@ -4,16 +4,15 @@ This will keep track of the names we see inside the source code. Holding a datab
 seen before and what the should be obfuscated too.
 """
 
-from typing import List
 import builtins
-from dataclasses import dataclass
-from random import choice, choices, randint, seed, Random
 import hashlib
+from ast import Attribute, Call, Name
+from dataclasses import dataclass
+from random import Random, choice, choices, randint, seed
 from string import ascii_letters, digits
-from ast import Attribute, Name, Call
+from typing import List
 
-
-#def generate_random_label(k=1) -> str:
+# def generate_random_label(k=1) -> str:
 #    first = choice("_" + ascii_letters)
 #    return "".join([first] + choices("_" + ascii_letters + digits, k=k - 1))
 
@@ -37,21 +36,25 @@ class PyRandom(Randomizer):
 
     def get_string(self, *args):
         first = choice("_" + ascii_letters)
-        return "".join([first] + choices("_" + ascii_letters + digits, k=self._length -1))
+        return "".join(
+            [first] + choices("_" + ascii_letters + digits, k=self._length - 1)
+        )
 
     def get_next(self):
         return self.get_string()
 
+
 class Deterministic(Randomizer):
-    def __init__(self, length=1, level='sha1'):
+    def __init__(self, length=1, level="sha1"):
         super().__init__(length=length)
         self.hashfunc = getattr(hashlib, level)
 
     def get_string(self, input_str: str):
         rng = Random(self.hashfunc(input_str.encode()).hexdigest())
         first = rng.choice("_" + ascii_letters)
-        return "".join([first] + rng.choices("_" + ascii_letters + digits, k=self._length -1))
-
+        return "".join(
+            [first] + rng.choices("_" + ascii_letters + digits, k=self._length - 1)
+        )
 
 
 class SymbolTable:
@@ -91,7 +94,7 @@ class NameMap:
 
     def __init__(self, randomizer, length=4):
         if not isinstance(randomizer, Randomizer):
-            raise ValueError(f'randomizer is expected to be of type {Randomizer}')
+            raise ValueError(f"randomizer is expected to be of type {Randomizer}")
         self.name_to_obfu = {}
         self.obfu_to_name = {}
         self.current_namespace = None
@@ -139,9 +142,17 @@ class NameMap:
 
     def generate_random_label(self, old_name) -> str:
         # BUG If the randomizer is Deterministic then there is a chance this will produce an infinite loop
+        cnt = 0
         name = None
-        while name is None or name in self.obfu_to_name.keys():
+        while name is None or name in self.obfu_to_name:
             name = self.randomizer.get_string(old_name)
+            if cnt >= 10:
+                print("LOOPING FOREVER")
+                print("CRASHING")
+                import sys
+
+                sys.exit(255)
+            cnt += 1
         return name
 
     def get_random_name(
@@ -171,7 +182,7 @@ class NameMap:
     def get_or_add_name(
         self, name: str, is_attribute: bool = False, obfuscate=True
     ) -> Identifier:
-        if name in self:
+        if name in self.name_to_obfu:
             return self.name_to_obfu[name]
         return self.add_name(name, is_attribute, obfuscate)
 
@@ -204,49 +215,46 @@ class NameMap:
         """
         self.add_names(set(dir(builtins)), obfuscate=obfuscate)
 
-
     def _add_attribute(self, name, parents):
         pass
 
-
-#    def attribute_to_getattr(self, node: Attribute):
-#        return Call(
-#            func=Name(id=self.get_or_add_name('getattr').obfuscation, ctx=Load()),
-#            args=[node.value, node.attr], keywords=[])
-#
-#    def process_attribute(self, node: Attribute):
-#        # TODO : I could definitely merge the creation of attributes with the flattening
-#        name = self.flatten_attribute(node)
-#        base = self.get_or_add_name(name[0])
-#        basename = base.name
-#        obfuname = base.obfuscation
-#        cnt = 1
-#        while len(name) > cnt:
-#            basename = basename + '.' + name[cnt]
-#            if basename in self:
-#                base = self.name_to_obfu[basename]
-#                obfuname = obfuname + '.' + base.obfuscation
-#            else:
-#                base = Identifier(basename, self.generate_random_label(), True, self.current_namespace)
-#                obfuname = obfuname + '.' + base.obfuscation
-#                base.obfuscation = obfuname
-#                self.add(base)
-#            cnt += 1
-#        return base.obfuscation
-#
-#
-#    def flatten_attribute(self, node: Attribute) -> List[str]:
-#        cur = node
-#        name = [cur.attr]
-#        cur = node.value
-#        while True:
-#            if isinstance(cur, Name):
-#                name.append(cur.id)
-#                break
-#            name.append(cur.attr)
-#            cur = cur.value
-#        return name[::-1]
-
+    #    def attribute_to_getattr(self, node: Attribute):
+    #        return Call(
+    #            func=Name(id=self.get_or_add_name('getattr').obfuscation, ctx=Load()),
+    #            args=[node.value, node.attr], keywords=[])
+    #
+    #    def process_attribute(self, node: Attribute):
+    #        # TODO : I could definitely merge the creation of attributes with the flattening
+    #        name = self.flatten_attribute(node)
+    #        base = self.get_or_add_name(name[0])
+    #        basename = base.name
+    #        obfuname = base.obfuscation
+    #        cnt = 1
+    #        while len(name) > cnt:
+    #            basename = basename + '.' + name[cnt]
+    #            if basename in self:
+    #                base = self.name_to_obfu[basename]
+    #                obfuname = obfuname + '.' + base.obfuscation
+    #            else:
+    #                base = Identifier(basename, self.generate_random_label(), True, self.current_namespace)
+    #                obfuname = obfuname + '.' + base.obfuscation
+    #                base.obfuscation = obfuname
+    #                self.add(base)
+    #            cnt += 1
+    #        return base.obfuscation
+    #
+    #
+    #    def flatten_attribute(self, node: Attribute) -> List[str]:
+    #        cur = node
+    #        name = [cur.attr]
+    #        cur = node.value
+    #        while True:
+    #            if isinstance(cur, Name):
+    #                name.append(cur.id)
+    #                break
+    #            name.append(cur.attr)
+    #            cur = cur.value
+    #        return name[::-1]
 
     @staticmethod
     def obfuscate_names(names: List[str]) -> Dict[str, Identifier]:
