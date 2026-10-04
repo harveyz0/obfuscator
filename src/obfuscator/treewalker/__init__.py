@@ -1,6 +1,7 @@
 import logging
-from ast import AST, NodeTransformer, parse, unparse
+from ast import AST, NodeTransformer, parse, unparse, dump
 from enum import Enum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ class BaseTreeWalker(NodeTransformer):
         """
         return super().generic_visit(node)
 
-    def register_operator(self, operator, operation: Enum):
+    def register_operator(self, operator, operation: Any):
         """
         register_operator will take in an operator that hasattr set_visitors
         Arguments:
@@ -124,6 +125,15 @@ class BaseTreeWalker(NodeTransformer):
         ast = self.parse()
         ast = self.visit(ast)
         return unparse(ast)
+
+    def ast_obfuscate_dump(self):
+        ast = self.parse()
+        ast =  self.visit(ast)
+        return dump(ast, indent=2)
+
+    def ast_dump(self):
+        a = self.parse()
+        return dump(a, indent=2) #, show_empty=True)
 
     def __getattribute__(self, name: str, /):
         # We probably don't need this anymore.

@@ -7,31 +7,6 @@ from .config import OperationsConfig
 logger = logging.getLogger(__name__)
 
 
-class Orchestrator:
-    def __init__(self, operators: dict, walkertype=BaseTreeWalker) -> None:
-        if isinstance(operators, OperatorRegistry):
-            self.opregistry = operators
-        elif isinstance(operators, dict):
-            self.opregistry = OperatorRegistry(**operators)
-        else:
-            raise ValueError(
-                f"operators should be either a dictionary or OperatorRegistry, {type(operators)}"
-            )
-        self.walker = walkertype()
-
-    def set_operation(self, name, operation):
-        self.opregistry.register_operation(name, operation)
-
-    def register_with_treewalker(self):
-        for k in self.opregistry:
-            self.walker.register_operator(
-                self.opregistry.get_callable(k), self.opregistry.get_operation(k)
-            )
-        return self.walker
-
-    def clear_walker(self, walkertype=BaseTreeWalker):
-        self.walker = walkertype()
-
 
 class OperatorRegistry:
     """
@@ -60,7 +35,7 @@ class OperatorRegistry:
         return self.__operations
 
     @operations.setter
-    def operations(self, newOps):
+    def operations(self, newOps: dict):
         self.__operations = OperationsConfig()
         for k, v in newOps.items():
             self.register_operation(k, v)
@@ -176,6 +151,36 @@ class OperatorRegistry:
 
     def get_walker(self, walker_type=BaseTreeWalker):
         pass
+
+class Orchestrator:
+    def __init__(self, operators: dict | OperatorRegistry, walkertype=BaseTreeWalker) -> None:
+        if isinstance(operators, OperatorRegistry):
+            self.opregistry = operators
+        elif isinstance(operators, dict):
+            self.opregistry = OperatorRegistry(**operators)
+        else:
+            raise ValueError(
+                f"operators should be either a dictionary or OperatorRegistry, {type(operators)}"
+            )
+        self.walker = walkertype()
+
+    def set_operation(self, name, operation):
+        self.opregistry.register_operation(name, operation)
+
+    def register_with_treewalker(self):
+        for k in self.opregistry:
+            try:
+                op = self.opregistry.get_operation(k)
+            # The KeyError gets thrown by the get_operation when
+            # a key doesn't exist in the required config
+            except KeyError:
+                # So we will just skip registering that operator.
+                continue
+            self.walker.register_operator(self.opregistry.get_callable(k), op)
+        return self.walker
+
+    def clear_walker(self, walkertype=BaseTreeWalker):
+        self.walker = walkertype()
 
 
 """

@@ -1,7 +1,8 @@
-from unittest import TestCase, skip
+
+from unittest import TestCase
 
 from obfuscator.current_registry import get_all_known_operators
-from obfuscator.opregistry import *
+from obfuscator.opregistry import OperationsConfig
 from obfuscator.opregistry.registry import Orchestrator
 
 from . import thelogger
@@ -10,11 +11,7 @@ from .snippets import (
     ATTRIBUTES_DETERMINISTIC_ANSWERS,
     ATTRIBUTES_NOTHING_ANSWERS,
     DEFAULT,
-    NAMES,
-    NONE_STRINGS,
-    NONE_STRINGS_NAME_MANGLE,
     NONE_STRINGS_NAME_MANGLE_DETERMINISTIC,
-    test_func,
 )
 
 logger = thelogger.get_logger(__name__)

@@ -1,7 +1,7 @@
 from collections import UserDict
 from dataclasses import asdict, is_dataclass
 from json import JSONEncoder, dumps, loads
-from typing import Callable
+from typing import Callable, Self
 
 
 class _EnhancedJSONEncoder(JSONEncoder):
@@ -28,12 +28,12 @@ class OperationsConfig(UserDict):
         """
         super().__setitem__(name, value)
 
-    def to_json(self) -> str:
+    def to_json(self, cls=_EnhancedJSONEncoder, **kwargs) -> str:
         """
         OperationsConfig.to_json just returns the call to `json.dumps`. It is expected that the
         operations values are serializable to JSON
         """
-        return dumps(self.data, cls=_EnhancedJSONEncoder)
+        return dumps(self.data, cls=cls, **kwargs)
 
     def dump(self, filename) -> str:
         d = self.to_json()
@@ -42,7 +42,7 @@ class OperationsConfig(UserDict):
         return d
 
     @classmethod
-    def from_json(cls, jsobj: str) -> OperationsConfig:
+    def from_json(cls, jsobj: str) -> Self:
         """
         OperationsConfig.from_json will call `json.loads` on a string object representing a JSON
         object.
@@ -51,7 +51,7 @@ class OperationsConfig(UserDict):
         return cls(**loads(jsobj))
 
     @classmethod
-    def from_dict(cls, operators: dict) -> OperationsConfig:
+    def from_dict(cls, operators: dict) -> Self:
         # This will probably just be the get_config function
         pass
 
@@ -70,7 +70,7 @@ def get_config(operators: dict) -> OperationsConfig:
     """
     c = OperationsConfig()
     for k, v in operators.items():
-        c.register_operator(k, v().get_default_operation())
+        c.register_operation(k, v().get_default_operation())
     return c
 
 

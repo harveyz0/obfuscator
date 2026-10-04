@@ -6,11 +6,12 @@ seen before and what the should be obfuscated too.
 
 import builtins
 import hashlib
-from ast import Attribute, Call, Name
 from dataclasses import dataclass
-from random import Random, choice, choices, randint, seed
+from random import Random
+# from secrets import choice
+import secrets
 from string import ascii_letters, digits
-from typing import List
+from typing import List, Iterable, Dict
 
 # def generate_random_label(k=1) -> str:
 #    first = choice("_" + ascii_letters)
@@ -18,6 +19,13 @@ from typing import List
 
 
 class Randomizer:
+    """
+    Randomizer is just a base class to ensure we have the
+    functions we need.
+
+    length : Just gets saved into _length for use by the sub classes.
+             It should determine the length of the string retruned.
+    """
     def __init__(self, length=1):
         self._length = length
 
@@ -29,22 +37,36 @@ class Randomizer:
 
 
 class PyRandom(Randomizer):
-    def __init__(self, seed=123, length=1):
+    """
+    TODO : I don't think this is tested anywhere.
+    """
+    def __init__(self, seed_num=123, length=4):
         super().__init__(length=length)
-        self._seed = seed
-        seed(self._seed)
+        self._seed = seed_num
+        # seed(a=self._seed)
 
     def get_string(self, *args):
-        first = choice("_" + ascii_letters)
+        first = secrets.choice("_" + ascii_letters)
         return "".join(
-            [first] + choices("_" + ascii_letters + digits, k=self._length - 1)
+            [first] + [secrets.choice("_" + ascii_letters + digits) for k in range(self._length-1)]
         )
 
     def get_next(self):
         return self.get_string()
 
 
+    # TODO I think this could be replaced by just using the Python seed function
 class Deterministic(Randomizer):
+    """
+    Deterministic will always produce the same string from another string.
+    It does this by using a hashing function from hashlib. Pass in which
+    function you want to use through level.
+
+    Use the length variable to determine how long the generated string will be.
+
+    Exceptions:
+        AttributeError : Will be thrown if the level string you passed in does not exist in hashlib.
+    """
     def __init__(self, length=1, level="sha1"):
         super().__init__(length=length)
         self.hashfunc = getattr(hashlib, level)
@@ -58,6 +80,7 @@ class Deterministic(Randomizer):
 
 
 class SymbolTable:
+    # UNUSED : I don't think this is used.
     def __init__(self, seed_a=None) -> None:
         seed(a=seed_a)
 
@@ -147,8 +170,8 @@ class NameMap:
         while name is None or name in self.obfu_to_name:
             name = self.randomizer.get_string(old_name)
             if cnt >= 10:
-                print("LOOPING FOREVER")
-                print("CRASHING")
+                print("ERROR : LOOPING FOREVER")
+                print("ERROR : CRASHING")
                 import sys
 
                 sys.exit(255)

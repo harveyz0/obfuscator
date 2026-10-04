@@ -1,17 +1,19 @@
 import logging
 import sys
 from ast import (
+    AST,
     Attribute,
     Add,
     BinOp,
     Call,
     Constant,
+    Expr,
     FormattedValue,
     JoinedStr,
     Load,
     Name,
     NodeTransformer,
-    TemplateStr,
+    #TemplateStr,
     dump,
     match_case,
 )
@@ -30,8 +32,8 @@ logger = logging.getLogger(__name__)
 
 
 class Operations(StrEnum):
-    DELETE = "delete"
-    NONE = "NONE"
+    DELETE = "DELETE"
+    NOOP = "NOOP"
     B85 = "b85"
     HEX = "HEX"
 
@@ -41,7 +43,7 @@ def get_operations() -> Enum:
 
 
 def get_default_operation() -> Operations:
-    return Operations.NONE
+    return Operations.NOOP
 
 
 def validate_operation(operation: str) -> Operations:
@@ -63,20 +65,23 @@ def visitors_requested() -> tuple[str]:
     return (
         visitsnames.VISIT_STRING,
         visitsnames.VISIT_JOINEDSTR,
-        visitsnames.VISIT_TEMPLATESTR,
+        #visitsnames.VISIT_TEMPLATESTR,
         visitsnames.VISIT_FORMATTEDVALUE,
+        #visitsnames.VISIT_EXPR,
     )
 
 
 def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
-    # Default to Operations.NONE so we just return the same node we got
+    # Default to Operations.NOOP so we just return the same node we got
     callee = {v: same_string for v in visitors_requested()}
     # BUG : We have to bomb out if we see a template string. As our obfuscations
     # will become part of the template changing the resulting program.
-    callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_fail
+    #callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_fail
     match operations:
         case Operations.DELETE:
+            import pudb ; pudb.set_trace()
             callee = {v: delete_str for v in visitors_requested()}
+            #callee[visitsnames.VISIT_EXPR] = visit_Expr_delete
             logger.debug(f"{__name__} operation is delete_string {operations}")
         case Operations.B85:
             logger.debug(f"{__name__} operation is one_string {operations}")
@@ -88,9 +93,10 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
     for v in visitors_requested():
         treewalker.setattr(v, callee=callee[v])
 
-
+"""
 def visit_TemplateStr_fail(node: TemplateStr, transformer: NodeTransformer):
     raise NotImplementedError("Can not turn template strings into hex encoded bytes")
+"""
 
 def visit_String_hex(node: Constant, transformer: NodeTransformer):
     # TODO Should get the name of the fromhex from namemap as it may be obfuscated
@@ -101,10 +107,13 @@ def visit_String_hex(node: Constant, transformer: NodeTransformer):
                     value=transformer.generic_visit(Name(id="bytes", ctx=Load())), attr="fromhex", ctx=Load()
                 ),
                 args=[Constant(value=bytes(node.value.encode()).hex())],
+                keywords=[],
             ),
             attr="decode",
             ctx=Load(),
-        )),
+        ),
+        args=[],
+        keywords=[]),
         conversion=-1,
         format_spec=None,
     )])
@@ -113,7 +122,7 @@ def visit_String_hex(node: Constant, transformer: NodeTransformer):
 def visit_FormattedValue_hex(node: FormattedValue, transformer: NodeTransformer):
     return transformer.generic_visit(node)
 
-def visit_Joinedstr_hex(node: Joinedstr, transformer: NodeTransformer):
+def visit_Joinedstr_hex(node: JoinedStr, transformer: NodeTransformer):
     def process_operand(n: AST):
         if isinstance(n, FormattedValue):
             return JoinedStr(values=[n])
@@ -132,14 +141,24 @@ def visit_Joinedstr_hex(node: Joinedstr, transformer: NodeTransformer):
 
 
 
+
+def visit_Expr_delete(node: Expr, transformer: NodeTransformer):
+    if not isinstance(node.value, Constant):
+        return transformer.generic_visit(node)
+    if isinstance(node.value.value, str):
+        return
+    return node
+
 def delete_str(node: AST, transformer: NodeTransformer):
+    #import pudb ; pudb.set_trace()
     return Constant(value="")
 
 
+"""
 def obfu_template_str(node: TemplateStr, transformer: BaseTreeWalker):
     # print(node)
     return node
-
+"""
 
 def delete_formated_str(node: FormattedValue, transformer: BaseTreeWalker):
     logger.debug(f"delete_formated_str {dump(node)}")

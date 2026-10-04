@@ -13,10 +13,13 @@ DEFAULT = dumps(
             "randomizer": "DETERMINISTIC",
             "seed": TEST_HASH,
             "mangle_attributes": True,
+            "length": 4,
         },
         "obfuscator_operators_strings": "NONE",
     }
-)
+    , indent=2)
+
+print(DEFAULT)
 DO_ALL_HEX = dumps(
     {
         "obfuscator_operators_names": {
@@ -25,6 +28,7 @@ DO_ALL_HEX = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
             "seed": TEST_HASH,
+            "length": 4,
         },
         "obfuscator_operators_strings": "HEX",
     }
@@ -37,8 +41,9 @@ DO_ALL = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
             "seed": TEST_HASH,
+            "length": 4,
         },
-        "obfuscator_operators_strings": "delete",
+        "obfuscator_operators_strings": "DELETE",
     }
 )
 REMOVE_STRINGS = dumps(
@@ -49,8 +54,9 @@ REMOVE_STRINGS = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,
+            "length": 4,
         },
-        "obfuscator_operators_strings": "delete",
+        "obfuscator_operators_strings": "DELETE",
     }
 )
 HEX_STRINGS = dumps(
@@ -61,6 +67,7 @@ HEX_STRINGS = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,
+            "length": 4,
         },
         "obfuscator_operators_strings": "HEX",
     }
@@ -73,8 +80,9 @@ NONE_STRINGS = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,
+            "length": 4,
         },
-        "obfuscator_operators_strings": "NONE",
+        "obfuscator_operators_strings": "NOOP",
     }
 )
 NONE_STRINGS_NAME_MANGLE = dumps(
@@ -85,8 +93,9 @@ NONE_STRINGS_NAME_MANGLE = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
             "seed": TEST_HASH,
+            "length": 4,
         },
-        "obfuscator_operators_strings": "NONE",
+        "obfuscator_operators_strings": "NOOP",
     }
 )
 NONE_STRINGS_NAME_MANGLE_DETERMINISTIC = dumps(
@@ -97,8 +106,24 @@ NONE_STRINGS_NAME_MANGLE_DETERMINISTIC = dumps(
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": True,
             "seed": TEST_HASH,
+            "length": 4,
         },
-        "obfuscator_operators_strings": "NONE",
+        "obfuscator_operators_strings": "NOOP",
+    }
+)
+
+
+NONE_STRINGS_NAME_MANGLE_RANDOM = dumps(
+    {
+        "obfuscator_operators_names": {
+            "mangle_builtins": False,
+            "operation": "MANGLE",
+            "randomizer": "RANDOM",
+            "mangle_attributes": True,
+            "seed": 123,
+            "length": 4,
+        },
+        "obfuscator_operators_strings": "NOOP",
     }
 )
 # }}}
@@ -521,7 +546,8 @@ string_test_data = [
     "t'{a!r:.2f}'",
     "t'foo({a})'",
 ]
-DELETE_STRINGS_ANSWERS = zip(string_test_data, [
+def DELETE_STRINGS_ANSWERS():
+    return zip(string_test_data, [
     # Module docstring
     '""""""',
     # FunctionDef with docstring
@@ -564,7 +590,8 @@ hex_test_data = [
     ]
 
 
-HEX_TEST_ANSWERS = zip(hex_test_data, [
+def HEX_TEST_ANSWERS():
+    return zip(hex_test_data, [
 'f"{bytes.fromhex(\'6d6f64756c6520646f63737472696e67\').decode()}"',
 'def f():\n    f"{bytes.fromhex(\'66756e6374696f6e20646f63737472696e67\').decode()}"',
 'def f(a, b=1, c=None, d=[], e={}, *args, f=42, **kwargs):\n    f"{bytes.fromhex(\'646f6320666f7220662829\').decode()}"',
@@ -637,7 +664,8 @@ NAMES_TEST_DATA = ['v',
 'def f() -> tuple[int, *Ts]: pass',
 'def f() -> tuple[int, *tuple[int, ...]]: pass',
 ]
-NAMES_ANSWERS = zip(NAMES_TEST_DATA, [
+def NAMES_ANSWERS():
+    return zip(NAMES_TEST_DATA, [
 'Ty9i',
 'def eHNT():\n    pass',
 'def eHNT():\n    """function docstring"""',

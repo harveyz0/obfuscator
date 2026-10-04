@@ -1,3 +1,64 @@
+* Usage
+The obfuscator runs off of operators that are inserted into the [[https://docs.python.org/3/library/ast.html#ast.NodeTransformer][NodeTransformers]] 
+visit functions. From this base we gain access to the syntax tree as the Python
+interpurter sees the code. The operators visit nodes and do operations on
+them. Builtin to the obfuscator are two operators. One that operates on names
+present in name, arguments, functions, and attributes. 
+
+* Bare bones Run
+We will have a function to do this
+
+#+BEGIN_SRC python
+def example_obfuscate(code: str, config: str) -> str:
+#+END_SRC
+How you get your code string doesn't matter.
+Next we have to import the operators we are planning on using.
+#+BEGIN_SRC python
+    from obfuscator.operators import names, strings
+#+END_SRC
+Operators are not avaiable until they're imported. Here we import both the
+builtin operators, names and strings. Next we need to build our configuration so
+that the operators know how to operate.
+#+BEGIN_SRC python
+     cfg = OperationsConfig.from_json(config)
+#+END_SRC
+We create our config from the JSON string that was passed in by the caller.
+#+BEGIN_SRC python
+     orch = Orchestrator(get_all_known_operators())
+#+END_SRC
+
+#+BEGIN_SRC python
+     orch.opregistry.operations = cfg
+     orch.register_with_treewalker()
+#+END_SRC
+We have to put our config into the registry so that it gets down to our
+operators. Then we have to tell the ~TreeWalker~ about ourselves. This
+~register_with_treewalker~ is the important bit. That's where the operators are
+injected into the eventual ~NodeTransformer~ that actually tells us where and what
+everything is.
+#+BEGIN_SRC python
+     orch.walker.source = code
+     return orch.walker.obfuscate()
+#+END_SRC
+Now that we have our boiler plate setup we set what code to obfuscate and call
+the obfuscate function in the ~TreeWalker~. A string will be returned that is
+the obfuscated code.
+
+When we call this function we pass it a config for the operators. These are JSON
+objects that are eventually turned into dictionaries. 
+
+#+BEGIN_SRC json
+{
+  "obfuscator_operators_names": {
+    "mangle_builtins": false,
+    "operation": "NONE",
+    "randomizer": "DETERMINISTIC",
+    "seed": "sha1",
+    "mangle_attributes": true
+  },
+  "obfuscator_operators_strings": "NONE"
+}
+#+END_SRC
 * Operators
 Operators should have a decorated function, the builtin is
 ~obfuscator.current_registry.reqister_operator~ passing it a unique name of the
@@ -5,6 +66,12 @@ operator.
 ** Operations
 The operator is expected to have a config that tells it how to operate. This can
 be any JSON serializable object.
+
+** Operators Registry
+There is a singleton registry in
+=obfuscator.current_registry.get_all_known_operators=. In order to register an
+operator in this =OperatorRegistry= you need to decorate the operator function
+with =register_operator=. You can see an example in =obfuscator.names.__init__=
 
 * Tests
 ~python -m unittest --verbose tests/test_config.py~ Run this command to run all the tests in that

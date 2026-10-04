@@ -11,17 +11,13 @@ from ast import (
     Name,
     NodeTransformer,
     arg,
-    dump,
-    parse,
-    unparse,
 )
 from dataclasses import dataclass
-from enum import Enum, StrEnum
+from enum import StrEnum
 from typing import Any, Callable, Optional, Union
 
 from ...current_registry import register_operator
 from ...opregistry import ConfigError
-from ...opregistry import validate_operation as super_validate_operation
 from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 from .namemap import Deterministic, NameMap, PyRandom, Randomizer
 
@@ -43,23 +39,7 @@ def get_randomizer(
 ) -> Randomizer:
     match random_option:
         case RandomizerOptions.RANDOM:
-            return PyRandom(length=length, seed=seed_or_level)
-        case RandomizerOptions.DETERMINISTIC:
-            return Deterministic(length=length, level=seed_or_level)
-    raise ValueError(f"Do not know what [{random_option}] is")
-
-
-class RandomizerOptions(StrEnum):
-    RANDOM = "RANDOM"
-    DETERMINISTIC = "DETERMINISTIC"
-
-
-def get_randomizer(
-    random_option: RandomizerOptions, seed_or_level: Any, length=4
-) -> Randomizer:
-    match random_option:
-        case RandomizerOptions.RANDOM:
-            return PyRandom(length=length, seed=seed_or_level)
+            return PyRandom(length=length, seed_num=seed_or_level)
         case RandomizerOptions.DETERMINISTIC:
             return Deterministic(length=length, level=seed_or_level)
     raise ValueError(f"Do not know what [{random_option}] is")
@@ -67,11 +47,19 @@ def get_randomizer(
 
 @dataclass
 class NameConfig:
+    # mangle_builtins : Set this to true if you want the Python builtin names, the ones listed in
+    #                   the builtins module, to be turned into a random name.
     mangle_builtins: bool
+    # operation : Set operation to an item in the Operations enum.
     operation: Operations
+    # randomizer : Set this to determine
     randomizer: RandomizerOptions = RandomizerOptions.DETERMINISTIC
+    # seed : This should be set according to what you picked for randomizer.
     seed: Optional[Union[str, bytes, bytearray, int, float]] = "sha1"
+    # mangle_attributes : Set this to true if you want the attributes of an object
+    #                     so get pushed through the name mangler.
     mangle_attributes: bool = True
+    length: int = 4
 
     def __post_init__(self):
         if not isinstance(self.mangle_builtins, bool):
@@ -112,7 +100,7 @@ class NameOperator(BaseOperator):
         super().__init__()
         self.__op = operation
         self.__namemap = NameMap(
-            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=10)
+            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=operation.length)
         )
         self.__namemap.add_builtins(obfuscate=self.__op.mangle_builtins)
         self.__mangle_attributes = operation.mangle_attributes
@@ -143,7 +131,7 @@ class NameOperator(BaseOperator):
         for v in self.visitors_requested():
             treewalker.setattr(v, callees[v])
 
-    def mangle_name(self, node: NameAst, transformer: NodeTransformer) -> Any:
+    def mangle_name(self, node: Name, transformer: NodeTransformer) -> Any:
         node.id = self.__get_name_func(node.id, False).obfuscation
         return node
 

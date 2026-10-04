@@ -47,7 +47,7 @@ class TestConstants(TestCase):
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
-        for src, ans in DELETE_STRINGS_ANSWERS:
+        for src, ans in DELETE_STRINGS_ANSWERS():
             orch.walker.source = src
             reval = orch.walker.obfuscate()
             self.assertEqual(reval, ans)
@@ -58,7 +58,7 @@ class TestConstants(TestCase):
         orch = Orchestrator(get_all_known_operators())
         orch.opregistry.operations = cfg
         orch.register_with_treewalker()
-        for src, ans in HEX_TEST_ANSWERS:
+        for src, ans in HEX_TEST_ANSWERS():
             orch.walker.source = src
             reval = orch.walker.obfuscate()
             self.assertEqual(reval, ans)
