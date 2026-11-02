@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import argparse
 import os
+import logging
 
-from ...helpers import run_standard_walker, ast_dump_standard_walker, create_orchestrator
+from ...helpers import run_standard_walker, ast_dump_standard_walker, create_orchestrator, create_default_orchestrator
 
 def parse_args(args: list[str] | None=None):
     parser = argparse.ArgumentParser(
@@ -30,10 +31,22 @@ def parse_args(args: list[str] | None=None):
         metavar="PATH",
         help="Path to the JSON config file.",
     )
+    parser.add_argument("--quiet", "-q", action='store_true', default=False, help="Turn logging off")
+    parser.add_argument("--verbose", "-v", action='store_true', default=False, help="Turn on debug logging")
     parser.add_argument("-t", "--tree", required=False, action='store_true', help="Print out the AST dump instead of the code")
 
-
     return parser.parse_args(args[1:])
+
+
+def logging_setup(quiet: bool=False, verbose: bool=False):
+   if quiet:
+        level = logging.CRITICAL + 1   # nothing gets through
+   elif verbose:
+        level = logging.DEBUG
+   else:
+        level = logging.INFO
+   logging.getLogger("pudb").setLevel(logging.WARNING)
+   return logging.basicConfig(level=level)
 
 
 def _readable_file(path):
@@ -50,6 +63,7 @@ def read_file(path):
 
 def obfuscator(*args):
     a = parse_args(args)
+    logging_setup(a.quiet, a.verbose)
     if a.default:
         from ...operators import names, strings, docstrings, expr
         from ...opregistry import config
@@ -57,13 +71,17 @@ def obfuscator(*args):
         print(config.get_config(get_all_known_operators()).to_json(indent=2))
         return 0
 
-    _readable_file(a.config)
     _readable_file(a.source)
-    cfg = read_file(a.config)
     source = read_file(a.source)
+    if a.tree and a.config is None:
+        print(ast_dump_standard_walker(source, None))
+        return 0
+
+    _readable_file(a.config)
+    cfg = read_file(a.config)
     if a.tree and a.obfuscate:
-        a = create_orchestrator(source, cfg)
-        print(a.walker.ast_obfuscate_dump())
+        orch = create_orchestrator(source, cfg)
+        print(orch.walker.ast_obfuscate_dump())
         return 0
     if a.tree:
         print(ast_dump_standard_walker(source, cfg))

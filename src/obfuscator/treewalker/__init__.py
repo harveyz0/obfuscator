@@ -97,6 +97,7 @@ class BaseTreeWalker(NodeTransformer):
         """
         m = self.generic_visit
         if isinstance(node.value, str):
+            # TODO Remove magic string of visit_String
             m = getattr(self, "visit_String", self.generic_visit)
         return m(node, self)
 
@@ -123,7 +124,12 @@ class BaseTreeWalker(NodeTransformer):
         obfuscate will call the functions to parse and visit all the nodes in source.
         """
         ast = self.parse()
-        ast = self.visit(ast)
+        try:
+            ast = self.visit(ast)
+        except RecursionError:
+            print(self.source)
+            import sys
+            sys.exit(1)
         return unparse(ast)
 
     def ast_obfuscate_dump(self):

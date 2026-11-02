@@ -65,6 +65,8 @@ class DocStringOperator(BaseOperator):
         match self.__op.operation:
             case Operations.DELETE:
                 fn = docstring_delete
+            case _:
+                return
         for k in self.visitors_requested():
             treewalker.setattr(k, fn)
 

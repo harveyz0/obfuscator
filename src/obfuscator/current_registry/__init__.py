@@ -1,5 +1,8 @@
 from ..opregistry.registry import OperatorRegistry
 
+# TODO I hate that this pattern. It all happens on import
+# I should write a different one then allow someone to
+# overwrite the decorator. I think we could closure over
 _all_operators = OperatorRegistry()
 
 

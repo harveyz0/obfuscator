@@ -35,6 +35,9 @@ class OperationsConfig(UserDict):
         """
         return dumps(self.data, cls=cls, **kwargs)
 
+    def to_dict(self, **kwargs) -> dict:
+        return self.data
+
     def dump(self, filename) -> str:
         d = self.to_json()
         with open(filename, "w") as f:
@@ -53,7 +56,10 @@ class OperationsConfig(UserDict):
     @classmethod
     def from_dict(cls, operators: dict) -> Self:
         # This will probably just be the get_config function
-        pass
+        d = cls()
+        for k, v in operators.items():
+            d.register_operation(k, v().get_default_operation())
+        return d
 
 
 def get_config(operators: dict) -> OperationsConfig:

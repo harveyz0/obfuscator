@@ -9,7 +9,7 @@ from ...current_registry import register_operator
 from ...opregistry import validate_operation as super_validate_operation
 from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 
-logger = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 
 operator_name = __name__.replace(".", "_")
 
@@ -65,13 +65,15 @@ class ExprOperator(BaseOperator):
         match operations.operation:
             case Operations.DELETE:
                 callee = {v: self.delete for v in self.visitors_requested()}
+            case NOOP:
+                return
 
         for v in self.visitors_requested():
             treewalker.setattr(v, callee=callee[v])
 
     def delete(self, node: Expr, transformer: NodeTransformer):
         if not isinstance(node.value, Constant):
-            logger.debug("WE GOT HEREEEEE!!!!!!!!!!!" + str(type(node.value)))
+            #_logger.debug("WE GOT HEREEEEE!!!!!!!!!!!" + str(type(node.value)))
             return transformer.generic_visit(node)
         if self.__op.strings and isinstance(node.value.value, (JoinedStr, str)):
             return

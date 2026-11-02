@@ -79,7 +79,6 @@ def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
     #callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_fail
     match operations:
         case Operations.DELETE:
-            import pudb ; pudb.set_trace()
             callee = {v: delete_str for v in visitors_requested()}
             #callee[visitsnames.VISIT_EXPR] = visit_Expr_delete
             logger.debug(f"{__name__} operation is delete_string {operations}")
@@ -150,7 +149,6 @@ def visit_Expr_delete(node: Expr, transformer: NodeTransformer):
     return node
 
 def delete_str(node: AST, transformer: NodeTransformer):
-    #import pudb ; pudb.set_trace()
     return Constant(value="")
 
 

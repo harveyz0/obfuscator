@@ -27,9 +27,10 @@ It doesn't matter what the original strings quotes were when we go back and
 decompile it we always end up with multiline """ strings
 ** BUG We never modify the ~format_spec~ on strings
 We would have to parse ~format_spec~ 
-* Last Time On...
-I got the attributes working. I think theres a bunch of clean up to be done. It
-would also be nice if we could tell it do name mangling but not attributes.
+** TODO Names mangle imports
+if the file has an =import pprint= then later in the file =pprint= will get mangled.
+** TODO Operator missing from registry crashes
+If the config has an operator thats missing it crashes on a =KeyError=.
 * Profiling
 The AI says use py-spy for flame graphs
 

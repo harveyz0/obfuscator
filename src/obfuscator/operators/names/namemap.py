@@ -7,15 +7,19 @@ seen before and what the should be obfuscated too.
 import builtins
 import hashlib
 from dataclasses import dataclass
+from collections import deque
 from random import Random
 # from secrets import choice
 import secrets
 from string import ascii_letters, digits
 from typing import List, Iterable, Dict
+import logging
 
 # def generate_random_label(k=1) -> str:
 #    first = choice("_" + ascii_letters)
 #    return "".join([first] + choices("_" + ascii_letters + digits, k=k - 1))
+
+_logger = logging.getLogger(__name__)
 
 
 class Randomizer:
@@ -29,7 +33,7 @@ class Randomizer:
     def __init__(self, length=1):
         self._length = length
 
-    def get_string(self, source):
+    def get_string(self, input_str):
         raise NotImplementedError()
 
     def get_next(self):
@@ -38,14 +42,14 @@ class Randomizer:
 
 class PyRandom(Randomizer):
     """
-    TODO : I don't think this is tested anywhere.
+    TODO : I don't think this is tested anywhere. Its not but its worked so far.
     """
     def __init__(self, seed_num=123, length=4):
         super().__init__(length=length)
-        self._seed = seed_num
+        #self._seed = seed_num
         # seed(a=self._seed)
 
-    def get_string(self, *args):
+    def get_string(self, input_str):
         first = secrets.choice("_" + ascii_letters)
         return "".join(
             [first] + [secrets.choice("_" + ascii_letters + digits) for k in range(self._length-1)]
@@ -67,12 +71,13 @@ class Deterministic(Randomizer):
     Exceptions:
         AttributeError : Will be thrown if the level string you passed in does not exist in hashlib.
     """
-    def __init__(self, length=1, level="sha1"):
+    def __init__(self, length=1, level="sha1", prefix=""):
         super().__init__(length=length)
         self.hashfunc = getattr(hashlib, level)
+        self.prefix = prefix
 
     def get_string(self, input_str: str):
-        rng = Random(self.hashfunc(input_str.encode()).hexdigest())
+        rng = Random(self.hashfunc((self.prefix+input_str).encode()).hexdigest())
         first = rng.choice("_" + ascii_letters)
         return "".join(
             [first] + rng.choices("_" + ascii_letters + digits, k=self._length - 1)
@@ -112,17 +117,31 @@ class NameMap:
         name_to_obfu    (dict): Mapping of names to their obfuscated versions.
         obfu_to_name    (dict): Mapping of the obfuscated names to their original names.
         current_names    (str): I'm not sure why we need this
-        names_size       (int): The constant size the name wants to be.
+        #names_size       (int): The constant size the name wants to be.
     """
 
-    def __init__(self, randomizer, length=4):
+    def __init__(self, randomizer, obfuscate_builtins=False):
         if not isinstance(randomizer, Randomizer):
             raise ValueError(f"randomizer is expected to be of type {Randomizer}")
         self.name_to_obfu = {}
         self.obfu_to_name = {}
         self.current_namespace = None
-        self.names_size = length
+        #self.names_size = length
         self.randomizer = randomizer
+        self.__builtins = set(dir(builtins))
+        self.__obfuscate_builtins = obfuscate_builtins
+        self.add_builtins(self.__obfuscate_builtins)
+
+    def clear(self):
+        self.name_to_obfu = {}
+        self.obfu_to_name = {}
+        self.current_namespace = None
+        # TODO This is kind of dumb, it might be faster to just have a builtins
+        # dictionary that is what their result should be. Might be worth having
+        # the imports in that too.
+        if not self.__obfuscate_builtins:
+            _logger.debug("Adding builtins [%s]", self.__obfuscate_builtins)
+            self.add_builtins(self.__obfuscate_builtins)
 
     def __getitem__(self, key):
         return self.name_to_obfu.__getitem__(key)
@@ -164,17 +183,21 @@ class NameMap:
         return namespace
 
     def generate_random_label(self, old_name) -> str:
+        #if old_name in self.__builtins:
+        #    import pudb ; pudb.set_trace()
         # BUG If the randomizer is Deterministic then there is a chance this will produce an infinite loop
         cnt = 0
         name = None
         while name is None or name in self.obfu_to_name:
-            name = self.randomizer.get_string(old_name)
-            if cnt >= 10:
-                print("ERROR : LOOPING FOREVER")
-                print("ERROR : CRASHING")
+            name = self.randomizer.get_string(old_name+str(cnt))
+            if cnt >= 100:
+                _logger.error("Tried over 100 times for new name, [%s] matching to [%s] will exit program now.", name, self.obfu_to_name[name])
+                raise RecursionError("Tried over 100 times for new name, [{}] matching to [{}] will exit program now.".format(name, self.obfu_to_name[name]))
                 import sys
 
                 sys.exit(255)
+            elif cnt == 1:
+                _logger.debug("Collision detected for name [%s] matching name in table [%s]", old_name, self.obfu_to_name[name])
             cnt += 1
         return name
 
@@ -213,6 +236,7 @@ class NameMap:
         self, name: str, is_attribute: bool = False, obfuscate=True
     ) -> Identifier:
         new_name = None
+        _logger.debug("Adding name [%s] should obfuscate [%s]", name, obfuscate)
         if obfuscate:
             new_name = self.get_random_name(name, is_attribute)
         else:
@@ -227,8 +251,7 @@ class NameMap:
     def add_names(self, names: Iterable[str] | str, obfuscate=True):
         if isinstance(names, str):
             names = (names,)
-        for n in names:
-            self.add_name(n, obfuscate=obfuscate)
+        deque(map(lambda n: self.add_name(n, False, obfuscate), names))
 
     def add_builtins(self, obfuscate=False):
         """
@@ -236,6 +259,7 @@ class NameMap:
         obfuscate builtins then you have to run this. Otherwise you'll end up
         with obfuscated builtin names
         """
+        _logger.debug("add_builtins [%s]", obfuscate)
         self.add_names(set(dir(builtins)), obfuscate=obfuscate)
 
     def _add_attribute(self, name, parents):

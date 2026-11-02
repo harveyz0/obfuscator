@@ -47,7 +47,7 @@ the obfuscated code.
 When we call this function we pass it a config for the operators. These are JSON
 objects that are eventually turned into dictionaries. 
 
-#+BEGIN_SRC json
+#+BEGIN_SRC javascript
 {
   "obfuscator_operators_names": {
     "mangle_builtins": false,
@@ -73,6 +73,146 @@ There is a singleton registry in
 operator in this =OperatorRegistry= you need to decorate the operator function
 with =register_operator=. You can see an example in =obfuscator.names.__init__=
 
+** Prebuilt Operators
+
+*** Strings =obfuscator.operators.strings=
+#+BEGIN_SRC javascript
+{"obfuscator_operators_strings": "NOOP"}
+#+END_SRC
+We can visit several string types using this operator. The =BaseTreeWalker= will
+call a =visit_String=. 
+
+#+BEGIN_SRC python :tangle string_examples.py
+def some_strings(a=1, b='c', c='2'):
+    d = f'some fun {foo(a)}'
+    "An expr string"
+    e = 'some fun' + ' binary op ' + b + " string "
+    f = f'a joined string with number {a:.2f}'
+    print(a, b, c, d, e, f, "Print this string here")
+#+END_SRC
+**** Operations
+- NOOP
+The =NOOP= does nothing and just returns the original string.
+- DELETE
+The =DELETE= will replace the string with an empty string =Constant=.
+#+BEGIN_SRC python
+def some_strings(a=1, b='', c=''):
+    d = ''
+    ''
+    e = '' + '' + b + ''
+    f = ''
+    print(a, b, c, d, e, f, '')
+
+#+END_SRC
+- TODO BROKEN B85
+  Will =base85= encode the string while including it as the argument to the
+  =b85decode= call. The problem is that when you set the source code block in
+  the =BaseTreeWalker= an import gets blindly slapped into the top of the block.
+- HEX
+#+BEGIN_SRC python
+def some_strings(a=1, b=f'{bytes.fromhex('63').decode()}', c=f'{bytes.fromhex('32').decode()}'):
+    d = f'{bytes.fromhex('736f6d652066756e20').decode()}' + f'{foo(a)}'
+    f'{bytes.fromhex('416e206578707220737472696e67').decode()}'
+    e = f'{bytes.fromhex('736f6d652066756e').decode()}' + f'{bytes.fromhex('2062696e617279206f7020').decode()}' + b + f'{bytes.fromhex('20737472696e6720').decode()}'
+    f = f'{bytes.fromhex('61206a6f696e656420737472696e672077697468206e756d62657220').decode()}' + f'{a:{bytes.fromhex('2e3266').decode()}}'
+    print(a, b, c, d, e, f, f'{bytes.fromhex('5072696e74207468697320737472696e672068657265').decode()}')
+#+END_SRC
+  Will encode the string into a byte array represented by the hexadecimal
+  value. The resulting block will contain a call to the =bytes.decode=.
+  The =JoinedStr= will recurse through calling =generic_visit= on the indiviual
+  values.
+*** names
+#+BEGIN_SRC javascript
+{"obfuscator_operators_names": {
+    "mangle_builtins": false,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": "sha1",
+    "mangle_attributes": false,
+    "length": 4,
+    "prefix": "reale"
+  }}
+#+END_SRC
+
+#+BEGIN_SRC python :tangle name_examples.py
+def fizzbuzz(a=0, b=100):
+    """
+    FIZZZZZ BUZZZZZZZZ
+    """
+    import pprint
+    cnt = 0
+    while cnt < b:
+        if cnt % 15 == 0:
+            out = "fizzbuzz"
+        elif cnt % 3 == 0:
+            out = "fizz"
+        elif cnt % 5 == 0:
+            out = str(cnt)
+        pprint.pprint(out)
+        cnt += 1
+#+END_SRC
+**** Operations
+- NOOP
+  Will just return the name unchanged.
+- MANGLE
+  Will randomize the names of things into valid characters.
+  #+BEGIN_SRC python
+  def owYT(L1dM=0, _qjy=100):
+      """
+      FIZZZZZ BUZZZZZZZZ
+      """
+      import pprint
+      ge69 = 0
+      while ge69 < _qjy:
+          if ge69 % 15 == 0:
+              P21e = 'fizzbuzz'
+          elif ge69 % 3 == 0:
+              P21e = 'fizz'
+          elif ge69 % 5 == 0:
+              P21e = str(ge69)
+          zV__.pprint(P21e)
+          ge69 += 1
+  #+END_SRC
+  Here we can see all the variable names and the function name are turned into
+  nonsensical words. This is from the determinstic randomizer so you will always
+  get the same nonsense with the config provided in this section.
+  If you don't want it to be deterministic then just set =randomizer= to
+  =RANDOM=. If you run into name collisions that cause the software to crash you
+  should try increasing the length of the generated strings.
+*** expr
+#+BEGIN_SRC javascript
+{"obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": false,
+    "integers": false,
+    "floats": false
+  }}
+#+END_SRC
+**** Operations
+- NOOP
+  Will not set any visitors.
+- DELETE
+  Will remove the constant if its type if flaged.
+#+BEGIN_SRC python :tangle expr_examples.py
+def foo(a='a', b='c'):
+    """
+    THIS is a docstring! it counts as an Expr
+    """
+    0x1 # This is also an expr
+    "Some  string expr"
+    "other string " + " with an append!!"
+    "".join(["idk", "what", "this", "is"])
+    .123
+    f"{a} look ma {b} no hands"
+#+END_SRC
+**** Flags
+- strings
+  When the =visit_Expr= is called the type will be checked if its a string then
+  it will be deleted from the syntax tree. This includes =JoinedStr= as well.
+- integers
+  UNSUPPORTED, will raise =NotImplementedError=
+- floats
+  UNSUPPORTED, will raise =NotImplementedError=
 * Tests
 ~python -m unittest --verbose tests/test_config.py~ Run this command to run all the tests in that
   file.

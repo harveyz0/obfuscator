@@ -149,8 +149,11 @@ class OperatorRegistry:
         """
         raise NotImplementedError("TODO")
 
-    def get_walker(self, walker_type=BaseTreeWalker):
+    def register_prebuilts(self):
         pass
+
+    def get_walker(self, walker_type=BaseTreeWalker):
+        raise NotImplementedError()
 
 class Orchestrator:
     def __init__(self, operators: dict | OperatorRegistry, walkertype=BaseTreeWalker) -> None:

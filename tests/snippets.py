@@ -9,13 +9,13 @@ DEFAULT = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
-            "operation": "NONE",
+            "operation": "NOOP",
             "randomizer": "DETERMINISTIC",
             "seed": TEST_HASH,
             "mangle_attributes": True,
             "length": 4,
         },
-        "obfuscator_operators_strings": "NONE",
+        "obfuscator_operators_strings": "NOOP",
     }
     , indent=2)
 
@@ -50,7 +50,7 @@ REMOVE_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
-            "operation": "NONE",
+            "operation": "NOOP",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,
@@ -63,7 +63,7 @@ HEX_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
-            "operation": "NONE",
+            "operation": "NOOP",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,
@@ -76,7 +76,7 @@ NONE_STRINGS = dumps(
     {
         "obfuscator_operators_names": {
             "mangle_builtins": False,
-            "operation": "NONE",
+            "operation": "NOOP",
             "randomizer": "DETERMINISTIC",
             "mangle_attributes": False,
             "seed": TEST_HASH,

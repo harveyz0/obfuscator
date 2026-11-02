@@ -5,7 +5,7 @@ from ..opregistry.registry import Orchestrator
 
 
 def create_orchestrator(source: str, cfg: str)-> Orchestrator:
-    from obfuscator.operators import names, strings, docstrings, expr
+    from obfuscator.operators import names, strings, expr
 
     cfg = OperationsConfig.from_json(cfg)
     orch = Orchestrator(get_all_known_operators())
@@ -13,6 +13,16 @@ def create_orchestrator(source: str, cfg: str)-> Orchestrator:
     orch.register_with_treewalker()
     orch.walker.source = source
     return orch
+
+def create_default_orchestrator(source: str) -> Orchestrator:
+    from obfuscator.operators import names, strings, expr
+
+    #cfg = OperationsConfig()
+    orch = Orchestrator(get_all_known_operators())
+    orch.register_with_treewalker()
+    orch.walker.source = source
+    return orch
+
 
 def run_standard_walker(source: str, cfg: str):
     """
@@ -30,4 +40,7 @@ def run_standard_walker(source: str, cfg: str):
     return create_orchestrator(source, cfg).walker.obfuscate()
 
 def ast_dump_standard_walker(source: str, cfg: str):
+    if cfg is None or cfg == "":
+        return create_default_orchestrator(source).walker.ast_dump()
     return create_orchestrator(source, cfg).walker.ast_dump()
+

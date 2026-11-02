@@ -25,7 +25,7 @@ operator_name = __name__.replace(".", "_")
 
 
 class Operations(StrEnum):
-    NONE = "NONE"
+    NOOP = "NOOP"
     MANGLE = "MANGLE"
 
 
@@ -35,13 +35,13 @@ class RandomizerOptions(StrEnum):
 
 
 def get_randomizer(
-    random_option: RandomizerOptions, seed_or_level: Any, length=4
+        random_option: RandomizerOptions, seed_or_level: Any, length=4, prefix="",
 ) -> Randomizer:
     match random_option:
         case RandomizerOptions.RANDOM:
             return PyRandom(length=length, seed_num=seed_or_level)
         case RandomizerOptions.DETERMINISTIC:
-            return Deterministic(length=length, level=seed_or_level)
+            return Deterministic(length=length, level=seed_or_level, prefix=prefix)
     raise ValueError(f"Do not know what [{random_option}] is")
 
 
@@ -60,6 +60,7 @@ class NameConfig:
     #                     so get pushed through the name mangler.
     mangle_attributes: bool = True
     length: int = 4
+    prefix: str = ""
 
     def __post_init__(self):
         if not isinstance(self.mangle_builtins, bool):
@@ -82,7 +83,7 @@ def validate_operation(operation):
 
 
 def get_default_operation() -> NameConfig:
-    return NameConfig(False, Operations.NONE)
+    return NameConfig(False, Operations.NOOP)
 
 
 @register_operator(operator_name)
@@ -100,7 +101,8 @@ class NameOperator(BaseOperator):
         super().__init__()
         self.__op = operation
         self.__namemap = NameMap(
-            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=operation.length)
+            randomizer=get_randomizer(self.__op.randomizer, self.__op.seed, length=operation.length),
+            obfuscate_builtins=self.__op.mangle_builtins,
         )
         self.__namemap.add_builtins(obfuscate=self.__op.mangle_builtins)
         self.__mangle_attributes = operation.mangle_attributes
@@ -114,12 +116,15 @@ class NameOperator(BaseOperator):
             visitsnames.VISIT_ATTRIBUTE,
         )
 
+    def clear(self, walker, newVal: str):
+        self.__namemap.clear()
+        return newVal
+
     def set_visitors(self, treewalker: BaseTreeWalker, operation: Operations):
         visitors = self.visitors_requested()
         callees = dict(zip(visitors, [no_name_change] * len(visitors)))
         self.__get_name_func = lambda *args: args[0]
         match self.__op.operation:
-            # case Operations.NONE:
             case Operations.MANGLE:
                 callees[visitsnames.VISIT_NAME] = self.mangle_name
                 callees[visitsnames.VISIT_ARG] = self.mangle_arg
@@ -127,9 +132,12 @@ class NameOperator(BaseOperator):
                 if self.__mangle_attributes:
                     callees[visitsnames.VISIT_ATTRIBUTE] = self.do_mangle_attributes
                 self.__get_name_func = self.__namemap.get_or_add_name
+            case Operations.NOOP:
+                return
 
         for v in self.visitors_requested():
             treewalker.setattr(v, callees[v])
+        treewalker.add_source_changed_handlers(self.clear)
 
     def mangle_name(self, node: Name, transformer: NodeTransformer) -> Any:
         node.id = self.__get_name_func(node.id, False).obfuscation
@@ -153,7 +161,6 @@ class NameOperator(BaseOperator):
     ) -> Any:
         # "Module(body=[Expr(value=Attribute(value=Attribute(value=Name(id='a', ctx=Load()), attr='b', ctx=Load()), attr='c', ctx=Load()))])"
         # new_node = transformer.generic_visit(node)
-        # import pudb ; pudb.set_trace()
         obj = transformer.generic_visit(node)
         new_node = Call(
             func=Name(
