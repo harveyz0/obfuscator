@@ -3,7 +3,7 @@ from ast import AST, NodeTransformer, parse, unparse, dump
 from enum import Enum
 from typing import Any
 
-logger = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 
 
 class BaseTreeWalker(NodeTransformer):
@@ -71,7 +71,7 @@ class BaseTreeWalker(NodeTransformer):
                 def visit_Me(node: ast.AST, transformer: ast.NodeTransformer) -> AST:
                     pass
         """
-        logger.debug(f"setattr {name} to {callee.__module__}.{callee.__qualname__}")
+        _logger.debug(f"setattr {name} to {callee.__module__}.{callee.__qualname__}")
         if not callable(callee):
             raise ValueError(
                 f"Callee is expected to be a callable object but got {callee}"
@@ -123,6 +123,7 @@ class BaseTreeWalker(NodeTransformer):
         """
         obfuscate will call the functions to parse and visit all the nodes in source.
         """
+        _logger.debug("Obfuscating")
         ast = self.parse()
         try:
             ast = self.visit(ast)
@@ -143,7 +144,7 @@ class BaseTreeWalker(NodeTransformer):
 
     def __getattribute__(self, name: str, /):
         # We probably don't need this anymore.
-        #logger.debug(f"getattr {name}")
+        # _logger.debug("getattr %s", name)
         return super().__getattribute__(name)
 
 

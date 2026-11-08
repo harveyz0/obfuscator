@@ -31,6 +31,8 @@ class Randomizer:
              It should determine the length of the string retruned.
     """
     def __init__(self, length=1):
+        if length < 1:
+            raise ValueError(f"{self.__class__.__name__} length needs to be a positive integer")
         self._length = length
 
     def get_string(self, input_str):

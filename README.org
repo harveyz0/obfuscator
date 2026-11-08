@@ -102,7 +102,6 @@ def some_strings(a=1, b='', c=''):
     e = '' + '' + b + ''
     f = ''
     print(a, b, c, d, e, f, '')
-
 #+END_SRC
 - TODO BROKEN B85
   Will =base85= encode the string while including it as the argument to the
@@ -151,6 +150,7 @@ def fizzbuzz(a=0, b=100):
         pprint.pprint(out)
         cnt += 1
 #+END_SRC
+
 **** Operations
 - NOOP
   Will just return the name unchanged.
@@ -205,6 +205,7 @@ def foo(a='a', b='c'):
     .123
     f"{a} look ma {b} no hands"
 #+END_SRC
+
 **** Flags
 - strings
   When the =visit_Expr= is called the type will be checked if its a string then
@@ -214,5 +215,5 @@ def foo(a='a', b='c'):
 - floats
   UNSUPPORTED, will raise =NotImplementedError=
 * Tests
-~python -m unittest --verbose tests/test_config.py~ Run this command to run all the tests in that
-  file.
+~python -m unittest --verbose tests/test_config.py~ Run this command to run all
+the tests in that file.

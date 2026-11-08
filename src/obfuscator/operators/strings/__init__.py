@@ -28,13 +28,13 @@ from ...treewalker import BaseTreeWalker, visitsnames
 
 operator_name = __name__.replace(".", "_")
 
-logger = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 
 
 class Operations(StrEnum):
     DELETE = "DELETE"
     NOOP = "NOOP"
-    B85 = "b85"
+    B85 = "B85"
     HEX = "HEX"
 
 
@@ -73,24 +73,29 @@ def visitors_requested() -> tuple[str]:
 
 def set_visitors(treewalker: BaseTreeWalker, operations: Operations):
     # Default to Operations.NOOP so we just return the same node we got
-    callee = {v: same_string for v in visitors_requested()}
+    # callee = {v: same_string for v in visitors_requested()}
     # BUG : We have to bomb out if we see a template string. As our obfuscations
     # will become part of the template changing the resulting program.
     #callee[visitsnames.VISIT_TEMPLATESTR] = visit_TemplateStr_fail
+    callee = {}
     match operations:
         case Operations.DELETE:
             callee = {v: delete_str for v in visitors_requested()}
             #callee[visitsnames.VISIT_EXPR] = visit_Expr_delete
-            logger.debug(f"{__name__} operation is delete_string {operations}")
+            _logger.debug(f"{__name__} operation is delete_string {operations}")
         case Operations.B85:
-            logger.debug(f"{__name__} operation is one_string {operations}")
+            _logger.debug(f"{__name__} operation is one_string {operations}")
             callee[visitsnames.VISIT_STRING] = one_string
+            callee[visitsnames.VISIT_JOINEDSTR] = visit_b85_joined_str
         case Operations.HEX:
             callee[visitsnames.VISIT_STRING] = visit_String_hex
             callee[visitsnames.VISIT_JOINEDSTR] = visit_Joinedstr_hex
             callee[visitsnames.VISIT_FORMATTEDVALUE] = visit_FormattedValue_hex
     for v in visitors_requested():
-        treewalker.setattr(v, callee=callee[v])
+        try:
+            treewalker.setattr(v, callee=callee[v])
+        except KeyError:
+            pass
 
 """
 def visit_TemplateStr_fail(node: TemplateStr, transformer: NodeTransformer):
@@ -122,6 +127,10 @@ def visit_FormattedValue_hex(node: FormattedValue, transformer: NodeTransformer)
     return transformer.generic_visit(node)
 
 def visit_Joinedstr_hex(node: JoinedStr, transformer: NodeTransformer):
+    """
+
+    TODO : I don't think we need the BinOp
+    """
     def process_operand(n: AST):
         if isinstance(n, FormattedValue):
             return JoinedStr(values=[n])
@@ -159,7 +168,7 @@ def obfu_template_str(node: TemplateStr, transformer: BaseTreeWalker):
 """
 
 def delete_formated_str(node: FormattedValue, transformer: BaseTreeWalker):
-    logger.debug(f"delete_formated_str {dump(node)}")
+    _logger.debug(f"delete_formated_str {dump(node)}")
     return FormattedValue(
         value=transformer.generic_visit(node.value),
         conversion=node.conversion,
@@ -172,7 +181,7 @@ def delete_formated_str(node: FormattedValue, transformer: BaseTreeWalker):
 
 
 def delete_joined_str(node: JoinedStr, transformer: BaseTreeWalker):
-    logger.debug(f"delete_joined_str {dump(node)}")
+    _logger.debug(f"delete_joined_str {dump(node)}")
     # JoinedStr(values=[Constant(value='do this other foo '), FormattedValue(value=Call(func=Name(id='foo', ctx=Load()), args=[Name(id='a', ctx=Load())]), conversion=-1, format_spec=JoinedStr(values=[Constant(value='.2f')]))])
     # I could probably replace this with a call into generic_visit passing the node
     return JoinedStr(values=[transformer.visit(v) for v in node.values])
@@ -190,11 +199,20 @@ def same_string(node: Constant, transformer: NodeTransformer):
     return transformer.generic_visit(node)
 
 
+def visit_b85_joined_str(node: JoinedStr, transformer: NodeTransformer) -> Any:
+    values = []
+    append = values.append # Saves us a getattr every time
+    for v in node.values:
+        visited = transformer.generic_visit(v)
+        append(v if isinstance(visited, FormattedValue) else FormattedValue(value=visited, conversion=-1, format_spec=None))
+    return JoinedStr(values=values)
+
 def one_string(node: Constant, transformer: NodeTransformer) -> Any:
     """
     Encode all strings into base 85. This would require us to add the import to the top of the
         source tree.
     """
+    _logger.debug(f"Setting value {node} {node.value} to the b85encode")
     encoded = b85encode(node.value.encode())
     return Call(
         func=Attribute(
