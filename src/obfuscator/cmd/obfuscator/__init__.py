@@ -3,7 +3,7 @@ import argparse
 import os
 import logging
 
-from ...helpers import run_standard_walker, ast_dump_standard_walker, create_orchestrator, create_default_orchestrator
+from ...helpers import ast_dump_noop, run_standard_walker, ast_dump_standard_walker, create_orchestrator, create_default_orchestrator
 
 def parse_args(args: list[str] | None=None):
     parser = argparse.ArgumentParser(
@@ -18,19 +18,20 @@ def parse_args(args: list[str] | None=None):
         default=False,
     )
     parser.add_argument(
-        "-c", "--source",
+        "-s", "--source",
         required=False,
         type=_readable_file,
         metavar="PATH",
         help="Path to the source file to process.",
     )
     parser.add_argument(
-        "-f", "--config",
+        "-c", "--config",
         required=False,
         type=_readable_file,
         metavar="PATH",
         help="Path to the JSON config file.",
     )
+    parser.add_argument("--dump", "-u", required=False, default=False, action='store_true', help="Run code through parse and unparse and print result")
     parser.add_argument("--quiet", "-q", action='store_true', default=False, help="Turn logging off")
     parser.add_argument("--verbose", "-v", action='store_true', default=False, help="Turn on debug logging")
     parser.add_argument("-t", "--tree", required=False, action='store_true', help="Print out the AST dump instead of the code")
@@ -39,14 +40,14 @@ def parse_args(args: list[str] | None=None):
 
 
 def logging_setup(quiet: bool=False, verbose: bool=False):
-   if quiet:
-        level = logging.CRITICAL + 1   # nothing gets through
-   elif verbose:
-        level = logging.DEBUG
-   else:
-        level = logging.INFO
-   logging.getLogger("pudb").setLevel(logging.WARNING)
-   return logging.basicConfig(level=level)
+    if quiet:
+            level = logging.CRITICAL + 1   # nothing gets through
+    elif verbose:
+            level = logging.DEBUG
+    else:
+            level = logging.INFO
+    logging.getLogger("pudb").setLevel(logging.WARNING)
+    return logging.basicConfig(level=level)
 
 
 def _readable_file(path):
@@ -76,6 +77,10 @@ def obfuscator(*args):
     if a.tree and a.config is None:
         print(ast_dump_standard_walker(source, None))
         return 0
+    elif a.dump:
+        print(ast_dump_noop(source))
+        return 0
+
 
     _readable_file(a.config)
     cfg = read_file(a.config)

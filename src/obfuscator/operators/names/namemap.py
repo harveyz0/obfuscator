@@ -7,7 +7,7 @@ seen before and what the should be obfuscated too.
 import builtins
 import hashlib
 from dataclasses import dataclass
-from collections import deque
+from itertools import starmap
 from random import Random
 # from secrets import choice
 import secrets
@@ -253,7 +253,7 @@ class NameMap:
     def add_names(self, names: Iterable[str] | str, obfuscate=True):
         if isinstance(names, str):
             names = (names,)
-        deque(map(lambda n: self.add_name(n, False, obfuscate), names))
+        starmap(self.add_name, ((n, obfuscate) for n in names))
 
     def add_builtins(self, obfuscate=False):
         """

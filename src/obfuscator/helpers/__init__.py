@@ -44,3 +44,7 @@ def ast_dump_standard_walker(source: str, cfg: str):
         return create_default_orchestrator(source).walker.ast_dump()
     return create_orchestrator(source, cfg).walker.ast_dump()
 
+
+
+def ast_dump_noop(source: str):
+    return create_default_orchestrator(source).walker.reparse()

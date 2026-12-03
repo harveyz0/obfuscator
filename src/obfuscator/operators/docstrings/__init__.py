@@ -9,7 +9,10 @@ from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 
 # FunctionDef, AsyncFunctionDef, ClassDef, or Module node
 
-operator_name = __name__.replace(".", "_")
+_operator_name = __name__.replace(".", "_")
+
+def get_operator_name():
+    return _operator_name
 
 
 class Operations(StrEnum):
@@ -36,7 +39,7 @@ def validate_operation(operation):
     return get_operations()(**operation)
 
 
-@register_operator(operator_name)
+@register_operator(get_operator_name())
 def get_operator_module():
     return sys.modules[__name__]
 

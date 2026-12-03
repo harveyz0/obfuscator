@@ -11,8 +11,10 @@ from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 
 _logger = logging.getLogger(__name__)
 
-operator_name = __name__.replace(".", "_")
+_operator_name = __name__.replace(".", "_")
 
+def get_operator_name():
+    return _operator_name
 
 class Operations(StrEnum):
     NOOP = "NOOP"
@@ -41,7 +43,7 @@ def validate_operation(operation: dict | ExprConfig) -> ExprConfig:
     return ExprConfig(**operation)
 
 
-@register_operator(operator_name)
+@register_operator(get_operator_name())
 def get_operator_module():
     return sys.modules[__name__]
 

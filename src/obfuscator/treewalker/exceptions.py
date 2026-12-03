@@ -1,0 +1,3 @@
+
+class TreeWalkerError(Exception):
+    pass
