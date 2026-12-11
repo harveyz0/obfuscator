@@ -5,127 +5,220 @@ from json import dumps, loads
 # {{{ JSON Configs
 TEST_SEED = 123
 TEST_HASH = "sha1"
+TEST_PREFIX = ""
 DEFAULT = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "NOOP",
-            "randomizer": "DETERMINISTIC",
-            "seed": TEST_HASH,
-            "mangle_attributes": True,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "NOOP",
-    }
-    , indent=2)
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "NOOP",
+    "randomizer": "DETERMINISTIC",
+    "seed": "sha1",
+    "mangle_attributes": False,
+    "mangle_imports": False,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "NOOP",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": False,
+    "integers": False,
+    "floats": False
+  }
+    }, indent=2)
 
 print(DEFAULT)
 DO_ALL_HEX = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "MANGLE",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": True,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "HEX",
-    }
-)
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "HEX",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": False,
+    "integers": False,
+    "floats": False
+  }})
+
 DO_ALL = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "MANGLE",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": True,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "DELETE",
-    }
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "DELETE",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "DELETE",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }}
 )
 REMOVE_STRINGS = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "NOOP",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": False,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "DELETE",
-    }
-)
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "NOOP",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "DELETE",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "DELETE",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }})
+
 HEX_STRINGS = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "NOOP",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": False,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "HEX",
-    }
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "HEX",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "DELETE",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }}
 )
 NONE_STRINGS = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "NOOP",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": False,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "NOOP",
-    }
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "NOOP",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "NOOP",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }}
 )
 NONE_STRINGS_NAME_MANGLE = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "MANGLE",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": True,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "NOOP",
-    }
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "NOOP",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }}
 )
+
 NONE_STRINGS_NAME_MANGLE_DETERMINISTIC = dumps(
-    {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "MANGLE",
-            "randomizer": "DETERMINISTIC",
-            "mangle_attributes": True,
-            "seed": TEST_HASH,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "NOOP",
-    }
+        {
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "DETERMINISTIC",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "NOOP",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": True,
+    "integers": False,
+    "floats": False
+    }}
 )
 
 
 NONE_STRINGS_NAME_MANGLE_RANDOM = dumps(
     {
-        "obfuscator_operators_names": {
-            "mangle_builtins": False,
-            "operation": "MANGLE",
-            "randomizer": "RANDOM",
-            "mangle_attributes": True,
-            "seed": 123,
-            "length": 4,
-        },
-        "obfuscator_operators_strings": "NOOP",
-    }
-)
+  "obfuscator_operators_names": {
+    "mangle_builtins": False,
+    "operation": "MANGLE",
+    "randomizer": "RANDOM",
+    "seed": TEST_HASH,
+    "mangle_attributes": True,
+    "mangle_imports": True,
+    "length": 4,
+    "prefix": TEST_PREFIX
+  },
+  "obfuscator_operators_strings": "HEX",
+  "obfuscator_operators_docstrings": {
+    "operation": "NOOP"
+  },
+  "obfuscator_operators_expr": {
+    "operation": "NOOP",
+    "strings": False,
+    "integers": False,
+    "floats": False
+
+}})
+
 # }}}
 
 # These tests are compiled through "exec"

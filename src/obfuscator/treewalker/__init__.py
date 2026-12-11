@@ -3,6 +3,8 @@ from ast import AST, NodeTransformer, parse, unparse, dump
 from enum import Enum
 from typing import Any
 
+from .exceptions import TreeWalkerError
+
 _logger = logging.getLogger(__name__)
 
 
@@ -32,6 +34,9 @@ class BaseTreeWalker(NodeTransformer):
         This just calls ast.parse but passes along the current source str
         """
         return parse(self.source)
+
+    def reparse(self) -> str:
+        return unparse(parse(self.source))
 
     @property
     def source(self) -> str:
@@ -87,6 +92,7 @@ class BaseTreeWalker(NodeTransformer):
         """
         method = "visit_" + node.__class__.__name__
         visitor = getattr(self, method, self.generic_visit)
+        _logger.debug('Visiting %s', method)
         return visitor(node, self)
 
     def visit_Constant(self, node, *transformer):
@@ -127,8 +133,9 @@ class BaseTreeWalker(NodeTransformer):
         ast = self.parse()
         try:
             ast = self.visit(ast)
-        except RecursionError:
-            print(self.source)
+        except TreeWalkerError as e:
+            _logger.error("Got TreeWalkerError", exc_info=True)
+            _logger.error(self.source)
             import sys
             sys.exit(1)
         return unparse(ast)

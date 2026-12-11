@@ -26,9 +26,12 @@ from ...opregistry import ConfigError
 from ...opregistry import validate_operation as super_validate_operation
 from ...treewalker import BaseTreeWalker, visitsnames
 
-operator_name = __name__.replace(".", "_")
 
 _logger = logging.getLogger(__name__)
+_operator_name = __name__.replace(".", "_")
+
+def get_operator_name():
+    return _operator_name
 
 
 class Operations(StrEnum):
@@ -50,7 +53,7 @@ def validate_operation(operation: str) -> Operations:
     return super_validate_operation(operation, Operations)
 
 
-@register_operator(operator_name)
+@register_operator(get_operator_name())
 def get_operator_module():
     return sys.modules[__name__]
 

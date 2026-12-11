@@ -59,6 +59,7 @@ objects that are eventually turned into dictionaries.
   "obfuscator_operators_strings": "NONE"
 }
 #+END_SRC
+
 * Operators
 Operators should have a decorated function, the builtin is
 ~obfuscator.current_registry.reqister_operator~ passing it a unique name of the
@@ -127,10 +128,11 @@ def some_strings(a=1, b=f'{bytes.fromhex('63').decode()}', c=f'{bytes.fromhex('3
     "operation": "MANGLE",
     "randomizer": "DETERMINISTIC",
     "seed": "sha1",
-    "mangle_attributes": false,
+    "mangle_attributes": true,
+    "mangle_imports": true,
     "length": 4,
     "prefix": "reale"
-  }}
+}}
 #+END_SRC
 
 #+BEGIN_SRC python :tangle name_examples.py
@@ -150,7 +152,6 @@ def fizzbuzz(a=0, b=100):
         pprint.pprint(out)
         cnt += 1
 #+END_SRC
-
 **** Operations
 - NOOP
   Will just return the name unchanged.
@@ -186,7 +187,7 @@ def fizzbuzz(a=0, b=100):
     "strings": false,
     "integers": false,
     "floats": false
-  }}
+}}
 #+END_SRC
 **** Operations
 - NOOP

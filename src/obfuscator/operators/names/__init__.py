@@ -27,8 +27,14 @@ from ...treewalker import BaseOperator, BaseTreeWalker, visitsnames
 from .namemap import Deterministic, NameMap, PyRandom, Randomizer
 
 _logger = logging.getLogger(__name__)
-operator_name = __name__.replace(".", "_")
+_operator_name = __name__.replace(".", "_")
 
+"""
+TODO Unhandled case of, import os.path
+"""
+
+def get_operator_name():
+    return _operator_name
 
 class Operations(StrEnum):
     NOOP = "NOOP"
@@ -64,8 +70,8 @@ class NameConfig:
     seed: Optional[Union[str, bytes, bytearray, int, float]] = "sha1"
     # mangle_attributes : Set this to true if you want the attributes of an object
     #                     so get pushed through the name mangler.
-    mangle_attributes: bool = True
-    mangle_imports: bool = True
+    mangle_attributes: bool = False
+    mangle_imports: bool = False
     length: int = 4
     prefix: str = ""
 
@@ -93,7 +99,7 @@ def get_default_operation() -> NameConfig:
     return NameConfig(False, Operations.NOOP)
 
 
-@register_operator(operator_name)
+@register_operator(get_operator_name())
 def get_operator_module():
     return sys.modules[__name__]
 
@@ -113,7 +119,7 @@ class NameOperator(BaseOperator):
         )
         # self.__namemap.add_builtins(obfuscate=self.__op.mangle_builtins)
         self.__mangle_attributes = operation.mangle_attributes
-        self.__mangle_imports = True
+        self.__mangle_imports = operation.mangle_imports
 
     @staticmethod
     def visitors_requested() -> tuple[str]:
@@ -138,15 +144,19 @@ class NameOperator(BaseOperator):
         self.__get_name_func = lambda *args: args[0]
         match self.__op.operation:
             case Operations.MANGLE:
-                callees[visitsnames.VISIT_ALIAS] = self.do_alias
+                # callees[visitsnames.VISIT_ALIAS] = self.do_alias
                 callees[visitsnames.VISIT_NAME] = self.mangle_name
                 callees[visitsnames.VISIT_ARG] = self.mangle_arg
                 callees[visitsnames.VISIT_FUNCTIONDEF] = self.mangle_functiondef
                 if self.__mangle_attributes:
-                    callees[visitsnames.VISIT_ATTRIBUTE] = self.do_mangle_attributes
+                    callees[visitsnames.VISIT_ATTRIBUTE] = self.visit_attributes_naive
                 if self.__mangle_imports:
                     callees[visitsnames.VISIT_IMPORT] = self.do_mangle_imports
                     callees[visitsnames.VISIT_IMPORTFROM] = self.do_mangle_importfrom
+                else:
+                    callees[visitsnames.VISIT_IMPORT] = self.ignore_imports
+                    callees[visitsnames.VISIT_IMPORTFROM] = self.ignore_importfrom
+
                 self.__get_name_func = self.__namemap.get_or_add_name
             case Operations.NOOP:
                 return
@@ -172,40 +182,78 @@ class NameOperator(BaseOperator):
     def current_get_name_function(self) -> Callable:
         return self.__get_name_func
 
-    def do_mangle_attributes(
+    def old_do_mangle_attributes(
         self, node: Attribute, transformer: NodeTransformer
     ) -> Any:
         # "Module(body=[Expr(value=Attribute(value=Attribute(value=Name(id='a', ctx=Load()), attr='b', ctx=Load()), attr='c', ctx=Load()))])"
         # new_node = transformer.generic_visit(node)
+        from ast import dump
+        from sys import exit
+        #print(dump(node, indent=2))
         obj = transformer.generic_visit(node)
+        #print(dump(node, indent=2))
+        #exit(1)
         new_node = Call(
             func=Name(
                 id=self.__namemap.get_or_add_name("getattr").obfuscation, ctx=Load()
             ),
             args=[obj.value, Constant(value=node.attr, kind=None)],
             keywords=[],
-                                                    col_offset=node.col_offset,
-                                                    end_col_offset=node.end_col_offset,
-                                                    end_lineno=node.end_lineno,
-                                                    lineno=node.lineno)
+            col_offset=node.col_offset,
+            end_col_offset=node.end_col_offset,
+            end_lineno=node.end_lineno,
+            lineno=node.lineno)
         return new_node
 
+
+    def visit_attributes_naive(self, node: Attribute, transformer: NodeTransformer) -> Any:
+        return Attribute(value=transformer.visit(node.value),
+                         attr=self.__namemap.get_or_add_name(node.attr).obfuscation,
+                         ctx=node.ctx,
+                         lineno=node.lineno,
+                         col_offset=node.col_offset,
+                         end_col_offset=node.end_col_offset,
+                         end_lineno=node.end_lineno)
+
+    def do_mangle_attributes(self, node: Attribute, transformer: NodeTransformer) -> Any:
+        # from ast import unparse, dump
+        # print(dump(node, indent=2))
+        # print(unparse(node))
+        # from sys import exit ; exit(1)
+        from ast import iter_fields
+        def depth_visit(dnode, transformer):
+            for field, old_value in iter_fields(dnode):
+                if isinstance(old_value, list):
+                    pass
+
+
+
+
+
+        return Attribute(value=transformer.generic_visit(node.value), attr=self.__namemap.get_or_add_name(node.attr).obfuscation, ctx=node.ctx)
+
+
+
+    # {{{ mangle everything
+    def mangle_alias_list(self, names: list[alias], transformer: NodeTransformer) -> list[alias]:
+        return [self.mangle_alias(n, transformer) for n in names]
+
     def do_mangle_imports(self, node: Import, transformer: NodeTransformer) -> Any:
-        return transformer.generic_visit(node)
+        return Import(names=self.mangle_alias_list(node.names, transformer), lineno=node.lineno, col_offset=node.col_offset, end_col_offset=node.end_col_offset, end_lineno=node.end_lineno)
 
     def do_mangle_importfrom(self, node: ImportFrom, transformer: NodeTransformer) -> Any:
         mod = node.module
         if node.module is not None:
             mod = self.__namemap.get_or_add_name(node.module).obfuscation
         return transformer.generic_visit(ImportFrom(module=mod,
-                                                    names=node.names,
+                                                    names=self.mangle_alias_list(node.names, transformer),
                                                     col_offset=node.col_offset,
                                                     end_col_offset=node.end_col_offset,
                                                     end_lineno=node.end_lineno,
                                                     level=node.level,
                                                     lineno=node.lineno))
 
-    def do_alias(self, node: alias, transformer: NodeTransformer) -> Any:
+    def mangle_alias(self, node: alias, transformer: NodeTransformer) -> Any:
         _logger.error("ALIASSSS")
         return alias(name=self.__namemap.get_or_add_name(node.name).obfuscation,
                      asname=self.__namemap.get_or_add_name(node.asname).obfuscation if node.asname is not None else None,
@@ -213,6 +261,37 @@ class NameOperator(BaseOperator):
                                                     end_col_offset=node.end_col_offset,
                                                     end_lineno=node.end_lineno,
                                                     lineno=node.lineno)
+    # }}}
+
+
+    # {{{ Ignore imports but mangle as names
+    def ignore_imports(self, node: Import, transformer: NodeTransformer) -> Any:
+        return Import(names=self.ignore_alias_list(node.names, transformer), lineno=node.lineno, col_offset=node.col_offset, end_col_offset=node.end_col_offset, end_lineno=node.end_lineno)
+
+    def ignore_importfrom(self, node: ImportFrom, transformer: NodeTransformer) -> Any:
+        mod = node.module
+        if node.module is not None:
+            mod = self.__namemap.get_or_add_name(node.module, obfuscate=False).obfuscation
+        return transformer.generic_visit(ImportFrom(module=mod,
+                                                    names=self.ignore_alias_list(node.names, transformer),
+                                                    col_offset=node.col_offset,
+                                                    end_col_offset=node.end_col_offset,
+                                                    end_lineno=node.end_lineno,
+                                                    level=node.level,
+                                                    lineno=node.lineno))
+
+    def ignore_alias_list(self, names: list[alias], transformer: NodeTransformer) -> list[alias]:
+        return [self.ignore_alias(n, transformer) for n in names]
+
+    def ignore_alias(self, node: alias, transformer: NodeTransformer) -> alias:
+        return alias(name=self.__namemap.get_or_add_name(node.name, obfuscate=False).obfuscation,
+                     asname=self.__namemap.get_or_add_name(node.asname, obfuscate=True).obfuscation if node.asname is not None else None,
+                                                    col_offset=node.col_offset,
+                                                    end_col_offset=node.end_col_offset,
+                                                    end_lineno=node.end_lineno,
+                                                    lineno=node.lineno)
+    # }}}
+
         # return transformer.generic_visit(node)
 
         # self.__namemap.process_attribute(node)

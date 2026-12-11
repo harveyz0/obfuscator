@@ -185,6 +185,18 @@ class Orchestrator:
     def clear_walker(self, walkertype=BaseTreeWalker):
         self.walker = walkertype()
 
+    @classmethod
+    def from_config(cls, cfg: dict | OperationsConfig, operators: dict | OperatorRegistry):
+        c = OperationsConfig(**cfg)
+        my = cls(operators=operators)
+        o = cfg
+        if isinstance(cfg, dict):
+            o = OperationsConfig(**cfg)
+        elif not isinstance(cfg, OperationsConfig):
+            raise TypeError(f"Expected cfg to be of type dict or OperationsConfig got {type(cfg)}")
+        my.opregistry.operations = o
+        my.register_with_treewalker()
+        return my
 
 """
 def check_for_overlap(operators):

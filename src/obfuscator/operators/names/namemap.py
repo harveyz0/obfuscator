@@ -14,6 +14,7 @@ import secrets
 from string import ascii_letters, digits
 from typing import List, Iterable, Dict
 import logging
+from ...treewalker.exceptions import TreeWalkerError
 
 # def generate_random_label(k=1) -> str:
 #    first = choice("_" + ascii_letters)
@@ -21,6 +22,9 @@ import logging
 
 _logger = logging.getLogger(__name__)
 
+
+class CollisionDetected(TreeWalkerError):
+    pass
 
 class Randomizer:
     """
@@ -34,6 +38,16 @@ class Randomizer:
         if length < 1:
             raise ValueError(f"{self.__class__.__name__} length needs to be a positive integer")
         self._length = length
+        self.__init_length = length
+
+    def bump_length(self, by=1):
+        self._length += by
+
+    def reset_length(self, new_length=None):
+        if new_length is None:
+            self._length = self.__init_length
+        else:
+            self._length = new_length
 
     def get_string(self, input_str):
         raise NotImplementedError()
@@ -122,26 +136,27 @@ class NameMap:
         #names_size       (int): The constant size the name wants to be.
     """
 
-    def __init__(self, randomizer, obfuscate_builtins=False):
+    def __init__(self, randomizer, obfuscate_builtins=False, max_length=15):
         if not isinstance(randomizer, Randomizer):
             raise ValueError(f"randomizer is expected to be of type {Randomizer}")
         self.name_to_obfu = {}
         self.obfu_to_name = {}
-        self.current_namespace = None
+        self.__current_namespace = ""
         #self.names_size = length
         self.randomizer = randomizer
         self.__builtins = set(dir(builtins))
         self.__obfuscate_builtins = obfuscate_builtins
         self.add_builtins(self.__obfuscate_builtins)
+        self.__max_length = 15
 
     def clear(self):
         self.name_to_obfu = {}
         self.obfu_to_name = {}
-        self.current_namespace = None
+        self.__current_namespace = ""
         # TODO This is kind of dumb, it might be faster to just have a builtins
         # dictionary that is what their result should be. Might be worth having
         # the imports in that too.
-        if not self.__obfuscate_builtins:
+        if not self.__obfuscate_builtins: # TODO This looks like a bug
             _logger.debug("Adding builtins [%s]", self.__obfuscate_builtins)
             self.add_builtins(self.__obfuscate_builtins)
 
@@ -165,16 +180,16 @@ class NameMap:
     #    for name, data in self.values():
     #        if data
 
-    # @property
-    # def current_namespace(self) -> str:
-    #    return self._current_namespace
+    @property
+    def current_namespace(self) -> str:
+       return self.__current_namespace
 
-    # @current_namespace.setter
-    # def current_namespace(self, newVal):
-    #    self._current_namespace = newVal
+    @current_namespace.setter
+    def current_namespace(self, newVal):
+       self.__current_namespace = newVal
 
-    # def clear_namespace(self):
-    #    self._current_namespace = None
+    def clear_namespace(self):
+       self.__current_namespace = None
 
     def set_namespace_name(self, name: str) -> str:
         namespace = self.current_namespace
@@ -190,17 +205,25 @@ class NameMap:
         # BUG If the randomizer is Deterministic then there is a chance this will produce an infinite loop
         cnt = 0
         name = None
+        lastname = None
         while name is None or name in self.obfu_to_name:
-            name = self.randomizer.get_string(old_name+str(cnt))
-            if cnt >= 100:
-                _logger.error("Tried over 100 times for new name, [%s] matching to [%s] will exit program now.", name, self.obfu_to_name[name])
-                raise RecursionError("Tried over 100 times for new name, [{}] matching to [{}] will exit program now.".format(name, self.obfu_to_name[name]))
-                import sys
+            name = self.randomizer.get_string(old_name)
+            if cnt >= (self.__max_length - self.randomizer._length):
+                _logger.error("Collision for [%s] tries, old_name [%s] matching to [%s] with structure of [%s].", cnt, old_name, name, self.obfu_to_name[old_name] if old_name in self.obfu_to_name else f"old_name not in obfu_to_name")
+                # _logger.error("Tried over 100 times for new name, [%s] matching to [%s] will exit program now.", name, self.obfu_to_name[lastname])
+                raise CollisionDetected("Collision for [%s] tries, old_name [%s] matching to [%s] with structure of [%s]." % (cnt, old_name,
+                                                                                                                             self.obfu_to_name[name] if name in self.obfu_to_name else f"{name} is not in obfuscation symbol table",
+                                                                                                                             self.obfu_to_name[old_name] if old_name in self.obfu_to_name else f"old_name not in obfu_to_name"))
 
-                sys.exit(255)
+                # raise CollisionDetected("Tried over 100 times for new name, [{}] matching to [{}].".format(name, self.obfu_to_name[lastname]))
             elif cnt == 1:
-                _logger.debug("Collision detected for name [%s] matching name in table [%s]", old_name, self.obfu_to_name[name])
+                self.randomizer.bump_length()
+                # _logger.debug("Collision detected for name [%s] matching name in table [%s]", old_name, self.obfu_to_name[lastname] if lastname in self.obfu_to_name else f"lastname [{lastname}] not in obfu_to_name")
+                # raise CollisionDetected("Tried over 1 time for new name, [{}] matching to [{}].".format(name, self.obfu_to_name[lastname] if lastname in self.obfu_to_name else f"lastname [{lastname}] not in obfu_to_name"))
             cnt += 1
+            lastname = name
+        if cnt > 0:
+            self.randomizer.reset_length()
         return name
 
     def get_random_name(
@@ -238,7 +261,7 @@ class NameMap:
         self, name: str, is_attribute: bool = False, obfuscate=True
     ) -> Identifier:
         new_name = None
-        _logger.debug("Adding name [%s] should obfuscate [%s]", name, obfuscate)
+        # _logger.debug("Adding name [%s] should obfuscate [%s]", name, obfuscate)
         if obfuscate:
             new_name = self.get_random_name(name, is_attribute)
         else:
@@ -253,7 +276,7 @@ class NameMap:
     def add_names(self, names: Iterable[str] | str, obfuscate=True):
         if isinstance(names, str):
             names = (names,)
-        starmap(self.add_name, ((n, obfuscate) for n in names))
+        starmap(self.add_name, ((n, False, obfuscate) for n in names))
 
     def add_builtins(self, obfuscate=False):
         """

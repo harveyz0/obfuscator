@@ -19,7 +19,7 @@ logger = thelogger.get_logger(__name__)
 
 class TestAttributes(TestCase):
     def test_attribute_mangle(self):
-        from obfuscator.operators import names, strings
+        from obfuscator.operators import names, strings, docstrings, expr
 
         cfg = OperationsConfig.from_json(NONE_STRINGS_NAME_MANGLE_DETERMINISTIC)
         orch = Orchestrator(get_all_known_operators())
@@ -32,7 +32,8 @@ class TestAttributes(TestCase):
             self.assertEqual(results, ans)
 
     def test_attribute_nothing(self):
-        from obfuscator.operators import names, strings
+        from obfuscator.operators import names, strings, docstrings, expr
+        # from obfuscator.operators import names, strings
 
         cfg = OperationsConfig.from_json(DEFAULT)
         orch = Orchestrator(get_all_known_operators())
